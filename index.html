@@ -92,7 +92,7 @@
     }
     .karma-drop:hover,
     .karma-drop.selected {
-      transform: scale(1.16) translateY(-4px);
+      transform: scale(1.05) translateY(-1px);
       filter: drop-shadow(0 0 12px rgba(212, 180, 106, 0.55)) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.8));
       z-index: 500;
     }
@@ -101,16 +101,16 @@
       filter: grayscale(0.75) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
     }
     .karma-drop-svg {
-      width: 66px;
-      height: 82px;
+      width: 28px;
+      height: 38px;
       overflow: visible;
     }
     .karma-drop-content {
       position: absolute;
-      top: 7px;
+      top: 3px;
       left: 50%;
       transform: translateX(-50%);
-      width: 54px;
+      width: 24px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -122,21 +122,21 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 15px;
+      height: 8px;
       color: #F4F5EF;
     }
     .karma-drop-icon svg {
-      width: 14px;
-      height: 14px;
+      width: 7px;
+      height: 7px;
     }
     .karma-drop-title {
-      font-size: 7.5px;
+      display: none;
       font-weight: 800;
       line-height: 1.05;
       letter-spacing: 0.02em;
       color: #FFFFFF;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
-      max-width: 52px;
+      max-width: 28px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -145,29 +145,29 @@
       margin-top: 1px;
       background: linear-gradient(180deg, #F3DF9E 0%, #D4B46A 55%, #A9863B 100%);
       color: #101C17;
-      font-size: 8.5px;
+      font-size: 5px;
       font-weight: 900;
       line-height: 1.1;
-      padding: 1px 6px;
-      border-radius: 3px;
+      padding: 0 3px;
+      border-radius: 2px;
       border: 0.75px solid #101C17;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
       white-space: nowrap;
     }
     .karma-drop-sub {
-      font-size: 6.5px;
+      display: none;
       font-weight: 700;
       color: #E6D39D;
       opacity: 0.92;
-      max-width: 46px;
+      max-width: 25px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .karma-drop-glow {
-      width: 28px;
-      height: 6px;
-      margin-top: -5px;
+      width: 14px;
+      height: 3px;
+      margin-top: -3px;
       border-radius: 999px;
       background: radial-gradient(ellipse at center, rgba(230, 211, 157, 0.72) 0%, transparent 72%);
       pointer-events: none;
@@ -178,6 +178,11 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-sheet { animation: slideUpFade 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @media (max-width: 767px) {
+      .karma-drop-svg { width: 26px; height: 35px; }
+      .karma-drop-content { width: 22px; }
+    }
 
     .glass-panel {
       background: var(--glass);
@@ -1389,8 +1394,8 @@ document.getElementById('sort-select').value = state.sort;
               </div>
               <div class="karma-drop-glow"></div>
             </div>`,
-          iconSize: [66, 86],
-          iconAnchor: [33, 82]
+          iconSize: [28, 40],
+          iconAnchor: [14, 38]
         });
 
         const m = L.marker([p.lat, p.lng], { icon });
