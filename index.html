@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KARMA PRIVILEGE — Nha Trang</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS & JS (no API key required) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: '#101C17',
+            surface: '#16261F',
+            card: '#20382C',
+            emeraldBrand: '#087F55',
+            gold: '#D4B46A',
+            goldLight: '#E6D39D',
+            ivory: '#F4F5EF',
+            muted: '#A7B5AA',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #101C17;
+      --surface: #16261F;
+      --card: #20382C;
+      --emerald: #087F55;
+      --gold: #D4B46A;
+      --gold-light: #E6D39D;
+      --text: #F4F5EF;
+      --muted: #A7B5AA;
+      --border: rgba(212, 180, 106, 0.24);
+      --border-strong: rgba(212, 180, 106, 0.55);
+      --glass: rgba(16, 28, 23, 0.90);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100%;
+      background-color: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .scroll-fade-right {
+      -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+    }
+
+    /* Leaflet custom dark styling */
+    #leaflet-map { width: 100%; height: 100%; background: #101C17; z-index: 1; }
+    .leaflet-container { font-family: 'Inter', sans-serif !important; background: #0d1612 !important; }
+    .leaflet-control-attribution {
+      background: rgba(16, 28, 23, 0.78) !important; color: #A7B5AA !important;
+      font-size: 9px !important; border-radius: 6px 0 0 0 !important;
+    }
+    .leaflet-control-attribution a { color: #D4B46A !important; }
+    .leaflet-div-icon { background: transparent !important; border: none !important; }
+
+    /* Custom branded KARMA teardrop pins (from reference) */
+    .karma-drop {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      transform-origin: 50% 100%;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+    }
+    .karma-drop:hover,
+    .karma-drop.selected {
+      transform: scale(1.16) translateY(-4px);
+      filter: drop-shadow(0 0 12px rgba(212, 180, 106, 0.55)) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.8));
+      z-index: 500;
+    }
+    .karma-drop.paused {
+      opacity: 0.5;
+      filter: grayscale(0.75) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+    }
+    .karma-drop-svg {
+      width: 66px;
+      height: 82px;
+      overflow: visible;
+    }
+    .karma-drop-content {
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+      gap: 1px;
+    }
+    .karma-drop-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 15px;
+      color: #F4F5EF;
+    }
+    .karma-drop-icon svg {
+      width: 14px;
+      height: 14px;
+    }
+    .karma-drop-title {
+      font-size: 7.5px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      max-width: 52px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .karma-drop-ribbon {
+      margin-top: 1px;
+      background: linear-gradient(180deg, #F3DF9E 0%, #D4B46A 55%, #A9863B 100%);
+      color: #101C17;
+      font-size: 8.5px;
+      font-weight: 900;
+      line-height: 1.1;
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 0.75px solid #101C17;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+    .karma-drop-sub {
+      font-size: 6.5px;
+      font-weight: 700;
+      color: #E6D39D;
+      opacity: 0.92;
+      max-width: 46px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .karma-drop-glow {
+      width: 28px;
+      height: 6px;
+      margin-top: -5px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(230, 211, 157, 0.72) 0%, transparent 72%);
+      pointer-events: none;
+    }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-sheet { animation: slideUpFade 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .glass-panel {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+    }
+
+    .gold-gradient { background: linear-gradient(135deg, #E6D39D, #D4B46A); color: #101C17; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Pass shimmer */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .pass-card {
+      background: radial-gradient(circle at 80% 15%, rgba(212,180,106,0.22), transparent 50%),
+                  linear-gradient(145deg, #16261F 0%, #0E1814 100%);
+      border: 1.5px solid #D4B46A;
+    }
+
+    /* Pick coordinate crosshair mode */
+    body.pick-mode #leaflet-map { cursor: crosshair !important; }
+
+    #detail-modal, #pass-modal, #pin-modal, #admin-panel-modal, #edit-modal {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 767px) {
+      .leaflet-bottom.leaflet-right { bottom: 68px !important; }
+    }
+  </style>
+</head>
+<body class="bg-bg text-ivory antialiased">
+
+  <!-- ==================== DESKTOP TOP NAVIGATION ==================== -->
+  <header class="hidden md:flex fixed top-0 left-0 right-0 h-[68px] z-40 glass-panel border-x-0 border-t-0 px-7 items-center justify-between">
+    <button onclick="navigateTo('map')" class="flex items-center gap-3 text-left group">
+      <div class="w-9 h-9 rounded-full border border-gold bg-card flex items-center justify-center text-gold shadow-lg group-hover:scale-105 transition">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="font-serif text-xl font-bold tracking-[0.14em] text-gold leading-none">KARMA PRIVILEGE</div>
+        <div class="text-[10px] tracking-[0.22em] text-muted uppercase mt-1">Nha Trang · Vietnam</div>
+      </div>
+    </button>
+
+    <nav class="flex items-center gap-1.5 bg-surface p-1 rounded-full border border-gold/25">
+      <button id="nav-d-map" onclick="navigateTo('map')" class="nav-tab px-5 py-2 rounded-full text-xs font-bold tracking-wider flex items-center gap-2 transition">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+          <line x1="9" y1="3" x2="9" y2="18"></line>
+          <line x1="15" y1="6" x2="15" y2="21"></line>
+        </svg>
+        <span data-i18n="navMap">КАРТА</span>
+      </button>
+      <button id="nav-d-catalog" onclick="navigateTo('catalog')" class="nav-tab px-5 py-2 rounded-full text-xs font-bold tracking-wider flex items-center gap-2 transition">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span data-i18n="navCatalog">КАТАЛОГ</span>
+      </button>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openAdminGate()" id="admin-btn-desktop" class="px-3 py-1.5 rounded-full text-[11px] font-bold border border-gold/30 text-muted hover:text-gold hover:border-gold transition flex items-center gap-1.5">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span id="admin-label-desktop" data-i18n="navAdmin">УПРАВЛЕНИЕ</span>
+      </button>
+      <div class="flex items-center bg-surface border border-gold/25 rounded-full p-0.5">
+        <button class="lang-btn px-3 py-1.5 rounded-full text-[11px] font-extrabold transition" data-lang="ru" onclick="setLanguage('ru')">RU</button>
+        <button class="lang-btn px-3 py-1.5 rounded-full text-[11px] font-extrabold transition" data-lang="en" onclick="setLanguage('en')">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: MAP (#/map) ==================== -->
+  <section id="page-map" class="relative w-full h-[100dvh] md:pt-[68px] overflow-hidden">
+    <div id="leaflet-map"></div>
+
+    <!-- Coordinate Pick Banner -->
+    <div id="pick-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[650] glass-panel border-gold rounded-full px-4 py-2 flex items-center gap-3 shadow-2xl">
+      <span data-i18n="pickBanner" class="text-xs font-bold text-goldLight">Кликните на карте, чтобы выбрать точку</span>
+      <button onclick="cancelPickMode()" class="text-xs font-bold text-ivory bg-card px-2.5 py-1 rounded-full hover:bg-gold hover:text-bg transition" data-i18n="btnCancel">Отмена</button>
+    </div>
+
+    <!-- Map Fallback -->
+    <div id="map-fallback" class="hidden absolute inset-0 z-[2] flex items-center justify-center p-6 text-center bg-bg">
+      <div class="max-w-sm rounded-2xl border border-gold/30 bg-surface p-6 shadow-xl">
+        <div class="font-serif text-xl font-bold text-gold mb-2">KARMA PRIVILEGE</div>
+        <p data-i18n="mapUnavailable" class="text-sm text-muted leading-relaxed mb-4">Не удалось загрузить карту. Проверьте подключение к интернету и обновите страницу.</p>
+        <button onclick="retryMapTiles()" data-i18n="btnRetryMap" class="gold-gradient px-5 py-2.5 rounded-xl text-xs font-bold hover:brightness-105 transition">Повторить загрузку карты</button>
+      </div>
+    </div>
+
+    <!-- Floating Top Controls -->
+    <div class="absolute top-3 left-3 right-3 md:top-[84px] md:left-5 md:right-auto md:w-[410px] z-[400] flex flex-col gap-2 pointer-events-none">
+      <!-- Mobile Brand + Admin + Lang Row -->
+      <div class="flex md:hidden items-center justify-between gap-2 pointer-events-auto">
+        <button onclick="navigateTo('map')" class="glass-panel rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-xl">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D4B46A" stroke-width="2">
+            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+          </svg>
+          <span class="font-serif text-[14px] font-bold tracking-[0.10em] text-gold">KARMA</span>
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openAdminGate()" id="admin-btn-mobile" class="glass-panel rounded-full px-2.5 py-1.5 text-[10px] font-bold text-muted hover:text-gold flex items-center gap-1 shadow-xl">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="admin-label-mobile" data-i18n="adminShort">АДМИН</span>
+          </button>
+          <div class="glass-panel rounded-full p-0.5 flex items-center shadow-xl">
+            <button class="lang-btn px-2 py-1 rounded-full text-[10px] font-extrabold transition" data-lang="ru" onclick="setLanguage('ru')">RU</button>
+            <button class="lang-btn px-2 py-1 rounded-full text-[10px] font-extrabold transition" data-lang="en" onclick="setLanguage('en')">EN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search Input -->
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 shadow-xl pointer-events-auto focus-within:border-gold transition">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4B46A" stroke-width="2" class="shrink-0">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="map-search" type="text" oninput="handleSearch(this.value)" data-i18n-placeholder="searchPlaceholder" placeholder="Поиск заведений, скидок, мест..." class="w-full bg-transparent border-none outline-none text-sm text-ivory placeholder:text-muted" />
+        <button id="map-clear-btn" onclick="handleSearch('')" class="hidden text-muted hover:text-gold p-0.5" aria-label="Clear search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Layers + Favorites Chip -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5">
+        <button id="layer-btn-karma" onclick="toggleLayer('karma')" class="shrink-0 glass-panel rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide flex items-center gap-1.5 shadow-lg transition">
+          <span class="w-2 h-2 rounded-full bg-gold"></span>
+          <span data-i18n="layerKarma">ПАРТНЁРЫ</span>
+          <span id="layer-count-karma" class="opacity-70">(0)</span>
+        </button>
+        <button id="layer-btn-sights" onclick="toggleLayer('sights')" class="shrink-0 glass-panel rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide flex items-center gap-1.5 shadow-lg transition">
+          <span class="w-2 h-2 rounded-full bg-[#28A9A5]"></span>
+          <span data-i18n="layerSights">МЕСТА</span>
+          <span id="layer-count-sights" class="opacity-70">(0)</span>
+        </button>
+        <button id="fav-filter-btn" onclick="toggleFavFilter()" class="shrink-0 glass-panel rounded-full px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 shadow-lg transition">
+          <span>♥</span>
+          <span id="fav-count-badge">0</span>
+        </button>
+      </div>
+
+      <!-- Horizontal Category Pills -->
+      <div id="map-categories" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-right pr-6 pointer-events-auto pb-0.5"></div>
+    </div>
+
+    <!-- Map Zoom, Layer Switch & Locate Controls -->
+    <div class="absolute right-3 bottom-[86px] md:right-5 md:bottom-8 z-[400] flex flex-col gap-2">
+      <button onclick="openAdminPanel()" id="fab-admin-add" class="hidden w-10 h-10 rounded-xl gold-gradient flex items-center justify-center shadow-xl hover:brightness-105 transition" title="Manage places">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button onclick="cycleTileProvider()" class="w-10 h-10 rounded-xl glass-panel flex items-center justify-center text-ivory hover:text-gold hover:border-gold shadow-xl transition" title="Switch map style">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      </button>
+      <button onclick="zoomMap(1)" class="w-10 h-10 rounded-xl glass-panel flex items-center justify-center text-ivory hover:text-gold hover:border-gold shadow-xl transition" title="Zoom in">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button onclick="zoomMap(-1)" class="w-10 h-10 rounded-xl glass-panel flex items-center justify-center text-ivory hover:text-gold hover:border-gold shadow-xl transition" title="Zoom out">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button onclick="locateUser()" class="w-10 h-10 rounded-xl glass-panel flex items-center justify-center text-gold hover:border-gold shadow-xl transition" title="My location">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      </button>
+      <button onclick="resetMapView()" class="w-10 h-10 rounded-xl glass-panel flex items-center justify-center text-ivory hover:text-gold hover:border-gold shadow-xl transition" title="Center Nha Trang">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    </div>
+
+    <!-- Selected Place Card -->
+    <div id="map-card-wrap" class="hidden fixed left-3 right-3 bottom-[78px] md:absolute md:top-[246px] md:left-5 md:right-auto md:bottom-auto md:w-[360px] z-[450]">
+      <div id="map-card" class="rounded-2xl overflow-hidden bg-surface/95 backdrop-blur-xl border border-gold/45 shadow-2xl animate-sheet"></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[900] bg-card border border-gold text-goldLight text-xs font-semibold px-4 py-2 rounded-full shadow-2xl whitespace-nowrap"></div>
+  </section>
+
+  <!-- ==================== PAGE 2: CATALOG (#/catalog) ==================== -->
+  <section id="page-catalog" class="hidden min-h-screen md:pt-[68px] pb-24 md:pb-14">
+    <div class="border-b border-gold/20" style="background: radial-gradient(circle at 85% 20%, rgba(8,127,85,0.28), transparent 48%), radial-gradient(circle at 10% 90%, rgba(212,180,106,0.14), transparent 42%), linear-gradient(180deg, #16261F 0%, #101C17 100%);">
+      <div class="max-w-7xl mx-auto px-4 md:px-7 pt-5 pb-7 md:pt-11 md:pb-9">
+        <div class="flex md:hidden items-center justify-between mb-5">
+          <div class="flex items-center gap-2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D4B46A" stroke-width="2">
+              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+            </svg>
+            <span class="font-serif text-[15px] font-bold tracking-[0.12em] text-gold">KARMA PRIVILEGE</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openAdminGate()" data-i18n="adminShort" class="bg-surface border border-gold/25 rounded-full px-2.5 py-1 text-[10px] font-bold text-muted">АДМИН</button>
+            <div class="bg-surface border border-gold/25 rounded-full p-0.5 flex items-center">
+              <button class="lang-btn px-2 py-1 rounded-full text-[10px] font-extrabold transition" data-lang="ru" onclick="setLanguage('ru')">RU</button>
+              <button class="lang-btn px-2 py-1 rounded-full text-[10px] font-extrabold transition" data-lang="en" onclick="setLanguage('en')">EN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-gold bg-card/70 border border-gold/25 px-3 py-1 rounded-full">
+            <span data-i18n="heroEyebrow">KARMA PRIVILEGE · НЯЧАНГ</span>
+          </div>
+          <div id="catalog-admin-bar" class="hidden items-center gap-2">
+            <button onclick="openEditForm(null)" class="gold-gradient px-3.5 py-1.5 rounded-full text-[11px] font-bold">+ <span data-i18n="btnAddPlace">Добавить место</span></button>
+            <button onclick="openAdminPanel()" class="bg-surface border border-gold/35 text-goldLight px-3.5 py-1.5 rounded-full text-[11px] font-bold" data-i18n="btnManageBase">База / JSON</button>
+          </div>
+        </div>
+
+        <h1 class="font-serif text-4xl sm:text-5xl md:text-6xl font-bold text-ivory leading-[1.02] mb-2.5">
+          <span data-i18n="heroTitle">ОТКРОЙТЕ НЯЧАНГ</span>
+        </h1>
+        <p data-i18n="heroSubtitle" class="text-sm md:text-[15px] text-muted max-w-2xl leading-relaxed mb-6">
+          Эксклюзивная коллекция партнёров со скидками для клиентов KARMA и знаковых достопримечательностей Нячанга. Без регистрации.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-3 max-w-3xl">
+          <div class="flex-1 bg-surface border border-gold/25 rounded-2xl px-4 py-3 flex items-center gap-2.5 focus-within:border-gold transition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4B46A" stroke-width="2" class="shrink-0">
+              <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="catalog-search" type="text" oninput="handleSearch(this.value)" data-i18n-placeholder="searchPlaceholder" placeholder="Поиск заведений, скидок, мест..." class="w-full bg-transparent border-none outline-none text-sm text-ivory placeholder:text-muted" />
+            <button id="catalog-clear-btn" onclick="handleSearch('')" class="hidden text-muted hover:text-gold p-0.5" aria-label="Clear search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <select id="sort-select" onchange="handleSort(this.value)" class="sm:w-56 bg-surface border border-gold/25 rounded-2xl px-4 py-3 text-sm text-ivory outline-none focus:border-gold cursor-pointer">
+            <option value="discount" data-i18n="sortDiscount">По размеру скидки</option>
+            <option value="distance" data-i18n="sortDistance">Ближе ко мне</option>
+            <option value="category" data-i18n="sortCategory">По категориям</option>
+            <option value="name" data-i18n="sortName">По алфавиту (A–Z)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 md:px-7 pt-5">
+      <div id="catalog-categories" class="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-fade-right pr-6 pb-2"></div>
+      <div id="catalog-content" class="mt-4"></div>
+    </div>
+
+    <footer class="max-w-7xl mx-auto px-4 md:px-7 mt-12 pt-6 border-t border-gold/20 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+      <div><span class="font-serif text-gold font-bold tracking-[0.12em]">KARMA PRIVILEGE</span> · privilege.karma-rent.com</div>
+      <div>Nha Trang, Vietnam</div>
+    </footer>
+  </section>
+
+  <!-- ==================== DETAIL VIEW MODAL (#/catalog/:id) ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-[700] bg-black/75 backdrop-blur-sm flex items-end md:items-center justify-center md:p-6" onclick="if(event.target === this) closeDetail(true)">
+    <div id="detail-modal-card" class="w-full md:max-w-2xl max-h-[92dvh] overflow-y-auto bg-surface border border-gold/45 rounded-t-3xl md:rounded-3xl shadow-2xl animate-sheet"></div>
+  </div>
+
+  <!-- ==================== DIGITAL GUEST PASS MODAL ==================== -->
+  <div id="pass-modal" class="hidden fixed inset-0 z-[820] bg-black/85 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target === this) closePassModal()">
+    <div id="pass-modal-card" class="w-full max-w-sm pass-card rounded-3xl p-6 shadow-2xl animate-sheet text-center relative"></div>
+  </div>
+
+  <!-- ==================== ADMIN PIN GATE MODAL ==================== -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-[800] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closePinModal()">
+    <div class="w-full max-w-xs bg-surface border border-gold/45 rounded-3xl p-6 shadow-2xl animate-sheet">
+      <div class="font-serif text-2xl font-bold text-gold mb-1" data-i18n="pinTitle">Режим управления</div>
+      <p class="text-xs text-muted mb-4" data-i18n="pinHint">Введите PIN-код (по умолчанию: 1234). После входа можно менять скидки, добавлять и удалять места.</p>
+      <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full text-center text-xl tracking-[0.4em] bg-bg border border-gold/35 rounded-xl py-3 mb-3 outline-none focus:border-gold text-ivory" onkeydown="if(event.key==='Enter') submitPin()" />
+      <div id="pin-error" class="hidden text-xs text-red-400 text-center mb-2"></div>
+      <div class="flex gap-2">
+        <button onclick="closePinModal()" class="flex-1 py-2.5 rounded-xl border border-gold/30 text-xs font-bold text-muted" data-i18n="btnCancel">Отмена</button>
+        <button onclick="submitPin()" class="flex-1 py-2.5 rounded-xl gold-gradient text-xs font-bold" data-i18n="btnEnter">Войти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN PANEL MODAL ==================== -->
+  <div id="admin-panel-modal" class="hidden fixed inset-0 z-[780] bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center md:p-6" onclick="if(event.target === this) closeAdminPanel()">
+    <div class="w-full md:max-w-xl max-h-[90dvh] overflow-y-auto bg-surface border border-gold/45 rounded-t-3xl md:rounded-3xl p-5 md:p-6 shadow-2xl animate-sheet">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-serif text-2xl font-bold text-gold" data-i18n="adminPanelTitle">Управление точками</h3>
+          <div class="text-[11px] text-muted" id="admin-stats-line"></div>
+        </div>
+        <button onclick="closeAdminPanel()" class="w-8 h-8 rounded-full bg-bg border border-gold/30 text-ivory flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <button onclick="closeAdminPanel(); openEditForm(null)" class="gold-gradient py-2.5 rounded-xl text-xs font-bold">+ <span data-i18n="btnAddPlace">Добавить место</span></button>
+        <button onclick="undoLastChange()" id="btn-undo" class="bg-card border border-gold/30 text-goldLight py-2.5 rounded-xl text-xs font-bold disabled:opacity-40" data-i18n="btnUndo">Отменить посл. правку</button>
+      </div>
+
+      <div class="bg-bg/70 border border-gold/20 rounded-2xl p-3.5 mb-4">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-gold mb-2" data-i18n="jsonToolsTitle">Экспорт / Импорт / Сброс</div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportJsonFile()" class="px-3 py-2 rounded-xl bg-card border border-gold/30 text-ivory text-[11px] font-bold">↓ JSON</button>
+          <label class="px-3 py-2 rounded-xl bg-card border border-gold/30 text-ivory text-[11px] font-bold cursor-pointer">
+            ↑ JSON
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importJsonFile(event)" />
+          </label>
+          <button onclick="resetToDefaultPlaces()" class="px-3 py-2 rounded-xl border border-red-400/50 text-red-300 text-[11px] font-bold" data-i18n="btnResetDefault">Сбросить к исходным 10</button>
+          <button onclick="logoutAdmin()" class="ml-auto px-3 py-2 rounded-xl border border-gold/25 text-muted text-[11px] font-bold" data-i18n="btnLogout">Выйти</button>
+        </div>
+        <p class="text-[10px] text-muted mt-2 leading-relaxed" data-i18n="storageNote">Правки сохраняются локально в браузере (localStorage). Используйте экспорт/импорт JSON, чтобы переносить базу между телефоном и ПК.</p>
+      </div>
+
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-xs font-bold text-ivory" data-i18n="allPlacesList">Список всех точек</div>
+        <label class="text-[11px] text-muted flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" id="show-paused-toggle" checked onchange="renderAdminList()" class="accent-[#D4B46A]" />
+          <span data-i18n="showPaused">Показывать на паузе</span>
+        </label>
+      </div>
+      <div id="admin-places-list" class="flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD / EDIT PLACE FORM MODAL ==================== -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-[810] bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center md:p-6" onclick="if(event.target === this) closeEditForm()">
+    <form id="place-form" onsubmit="savePlaceForm(event)" class="w-full md:max-w-xl max-h-[92dvh] overflow-y-auto bg-surface border border-gold/45 rounded-t-3xl md:rounded-3xl p-5 md:p-6 shadow-2xl animate-sheet flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 id="edit-form-title" class="font-serif text-2xl font-bold text-gold">Новое место</h3>
+        <button type="button" onclick="closeEditForm()" class="w-8 h-8 rounded-full bg-bg border border-gold/30 text-ivory flex items-center justify-center">✕</button>
+      </div>
+      <input type="hidden" id="f-id" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="text-[11px] text-muted">Название (RU) *
+          <input id="f-nameRu" required class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-sm text-ivory outline-none focus:border-gold" />
+        </label>
+        <label class="text-[11px] text-muted">Name (EN) *
+          <input id="f-nameEn" required class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-sm text-ivory outline-none focus:border-gold" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <label class="text-[11px] text-muted">Слой
+          <select id="f-layer" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-2.5 py-2 text-xs text-ivory outline-none focus:border-gold">
+            <option value="karma">KARMA</option>
+            <option value="sights">SIGHTS</option>
+          </select>
+        </label>
+        <label class="text-[11px] text-muted">Категория
+          <select id="f-category" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-2.5 py-2 text-xs text-ivory outline-none focus:border-gold">
+            <option value="food">Еда и напитки</option>
+            <option value="spa">Здоровье и SPA</option>
+            <option value="shopping">Шопинг и услуги</option>
+            <option value="entertainment">Развлечения</option>
+            <option value="sights">Достопримечательности</option>
+          </select>
+        </label>
+        <label class="text-[11px] text-muted">Скидка (%)
+          <input id="f-discount" type="number" min="0" max="100" step="1" placeholder="0" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+        <label class="text-[11px] text-muted">Статус
+          <select id="f-status" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-2.5 py-2 text-xs text-ivory outline-none focus:border-gold">
+            <option value="active">Активен</option>
+            <option value="paused">На паузе</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="text-[11px] text-muted">Описание (RU)
+          <textarea id="f-descRu" rows="2" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold"></textarea>
+        </label>
+        <label class="text-[11px] text-muted">Description (EN)
+          <textarea id="f-descEn" rows="2" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold"></textarea>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="text-[11px] text-muted">Условия скидки (RU)
+          <input id="f-termsRu" placeholder="На всё меню, кроме ланча" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+        <label class="text-[11px] text-muted">Discount terms (EN)
+          <input id="f-termsEn" placeholder="All dishes except lunch" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="text-[11px] text-muted">Адрес (RU)
+          <input id="f-addressRu" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+        <label class="text-[11px] text-muted">Часы работы (RU / EN)
+          <input id="f-hoursRu" placeholder="10:00 – 22:00" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <label class="text-[11px] text-muted">Телефон / WhatsApp
+          <input id="f-phone" placeholder="+84..." class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+        <label class="text-[11px] text-muted">Instagram / Сайт / TG
+          <input id="f-contactUrl" placeholder="https://..." class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+        <label class="text-[11px] text-muted">Проверено (дата)
+          <input id="f-verifiedAt" placeholder="20.12.2026" class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 items-end">
+        <label class="text-[11px] text-muted">Lat *
+          <input id="f-lat" type="number" step="any" required class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+        <label class="text-[11px] text-muted">Lng *
+          <input id="f-lng" type="number" step="any" required class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+        <button type="button" onclick="startPickFromMap()" class="col-span-2 sm:col-span-1 py-2 px-3 rounded-xl border border-gold/45 text-goldLight text-[11px] font-bold hover:bg-gold/10 transition">📍 Выбрать на карте</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="text-[11px] text-muted">Ссылка Google Maps
+          <input id="f-mapUrl" placeholder="https://maps.app.goo.gl/..." class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+        <label class="text-[11px] text-muted">URL фото (опционально)
+          <input id="f-image" placeholder="https://..." class="mt-1 w-full bg-bg border border-gold/25 rounded-xl px-3 py-2 text-xs text-ivory outline-none focus:border-gold" />
+        </label>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeEditForm()" class="flex-1 py-3 rounded-xl border border-gold/30 text-xs font-bold text-muted" data-i18n="btnCancel">Отмена</button>
+        <button type="submit" class="flex-1 py-3 rounded-xl gold-gradient text-xs font-bold" data-i18n="btnSave">Сохранить</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 h-[66px] z-[500] glass-panel border-x-0 border-b-0 border-t-gold/40 px-3 flex items-center gap-2.5">
+    <button id="nav-m-map" onclick="navigateTo('map')" class="nav-tab flex-1 h-11 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-2 transition">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+        <line x1="9" y1="3" x2="9" y2="18"></line>
+        <line x1="15" y1="6" x2="15" y2="21"></line>
+      </svg>
+      <span data-i18n="navMap">КАРТА</span>
+    </button>
+    <button id="nav-m-catalog" onclick="navigateTo('catalog')" class="nav-tab flex-1 h-11 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-2 transition">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+      <span data-i18n="navCatalog">КАТАЛОГ</span>
+    </button>
+  </nav>
+
+  <script>
+    // ==================== CONSTANTS & STORAGE KEYS ====================
+    const STORAGE_KEY_PLACES = 'karma_privilege_places_v3';
+    const STORAGE_KEY_UNDO = 'karma_privilege_undo_v3';
+    const STORAGE_KEY_PREFS = 'karma_privilege_prefs_v3';
+    const STORAGE_KEY_FAVS = 'karma_privilege_favs_v3';
+    const ADMIN_PIN = '1234';
+
+    const FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='640' height='400' viewBox='0 0 640 400'>
+        <rect width='640' height='400' fill='#20382C'/>
+        <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#D4B46A' font-family='Georgia, serif' font-size='28' letter-spacing='4'>KARMA PRIVILEGE</text>
+      </svg>`
+    );
+
+    const CATEGORIES = {
+      all: { id: 'all', color: '#D4B46A', gradLight: '#5D4E24', gradDark: '#1E1A0E', stroke: '#F0D88C', ru: 'Все', en: 'All',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>' },
+      food: { id: 'food', color: '#087F55', gradLight: '#178A47', gradDark: '#062916', stroke: '#E4C473', ru: 'Еда и напитки', en: 'Food & Drinks',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6.5 3v8M9.5 3v8M6.5 7h3M8 11v10M16.5 3c0 4.2-1.2 6.2-1.2 9.5h2.2V21"/></svg>' },
+      shopping: { id: 'shopping', color: '#2677C9', gradLight: '#1D69B8', gradDark: '#0A2242', stroke: '#E4C473', ru: 'Шопинг и услуги', en: 'Shopping & Services',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>' },
+      entertainment: { id: 'entertainment', color: '#149E93', gradLight: '#179E93', gradDark: '#082E2D', stroke: '#E4C473', ru: 'Развлечения', en: 'Entertainment',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c0-5 4-8 9-8-1 5-4 8-9 8z"/><path d="M12 12c0-5-4-8-9-8 1 5 4 8 9 8z"/><path d="M12 12v9"/><path d="M5 21h14"/></svg>' },
+      spa: { id: 'spa', color: '#8431B8', gradLight: '#8E36C4', gradDark: '#26093A', stroke: '#E4C473', ru: 'Здоровье и SPA', en: 'Health & SPA',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c4.5-3.2 7-6.6 7-10.2A7 7 0 0 0 5 9.8C5 13.4 7.5 16.8 12 20z"/><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5"/></svg>' },
+      sights: { id: 'sights', color: '#C98A1A', gradLight: '#D89A22', gradDark: '#362104', stroke: '#F0D88C', ru: 'Достопримечательности', en: 'Places to Visit',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>' }
+    };
+
+    const I18N = {
+      ru: {
+        navMap: 'КАРТА', navCatalog: 'КАТАЛОГ', navAdmin: 'АДМИН', adminShort: 'АДМИН',
+        heroEyebrow: 'KARMA PRIVILEGE · НЯЧАНГ',
+        heroTitle: 'ОТКРОЙТЕ НЯЧАНГ',
+        layerKarma: 'ПАРТНЁРЫ', layerSights: 'МЕСТА',
+        howToClaimTitle: 'Как получить скидку',
+        howToClaimSteps: '1. Откройте «Карту гостя» · 2. Покажите официанту или администратору до счёта · 3. Скидка применится автоматически.',
+        copyAddress: 'Скопировать адрес', addressCopied: 'Адрес скопирован',
+        searchPlaceholder: 'Поиск заведений, скидок, мест...',
+        heroSubtitle: 'Эксклюзивная коллекция партнёров со скидками для клиентов KARMA и знаковых достопримечательностей Нячанга. Без регистрации.',
+        sortDiscount: 'По размеру скидки', sortDistance: 'Ближе ко мне', sortCategory: 'По категориям', sortName: 'По алфавиту (A–Z)',
+        btnDetails: 'Подробнее', btnOnMap: 'На карте', btnRoute: 'Маршрут', btnReset: 'Сбросить фильтры',
+        btnPass: 'Карта гостя', btnShare: 'Поделиться', btnEdit: 'Изменить', btnDelete: 'Удалить',
+        btnAddPlace: 'Добавить место', btnManageBase: 'База / JSON', btnUndo: 'Отменить правку',
+        btnResetDefault: 'Сбросить к исходным 10', btnLogout: 'Выйти', btnCancel: 'Отмена', btnEnter: 'Войти', btnSave: 'Сохранить',
+        secPartners: 'Партнёры KARMA PRIVILEGE', secSights: 'Что посмотреть в Нячанге', secResults: 'Результаты поиска',
+        labelTerms: 'Условия скидки', labelAddress: 'Адрес', labelHours: 'Время работы', labelVerified: 'Проверено',
+        hoursUnknown: 'Информация уточняется', badgePartner: 'Партнёр KARMA', badgeSight: 'Место для посещения', badgePaused: 'На паузе',
+        emptyTitle: 'Ничего не найдено', emptyText: 'Попробуйте изменить запрос или сбросить фильтры категорий.',
+        geoOk: 'Ваше местоположение определено', geoFail: 'Геолокация недоступна. Показан центр Нячанга.',
+        mapUnavailable: 'Не удалось загрузить карту. Проверьте подключение к интернету и обновите страницу.',
+        tileWarning: 'Часть тайлов не загрузилась. Маркеры и маршруты доступны.',
+        btnRetryMap: 'Повторить загрузку карты', tileSwitched: 'Слой карты переключён',
+        pickBanner: 'Кликните на карте, чтобы выбрать точку',
+        pinTitle: 'Режим управления', pinHint: 'Введите PIN-код (по умолчанию: 1234). После входа можно менять скидки, добавлять и удалять места.',
+        adminPanelTitle: 'Управление точками', jsonToolsTitle: 'Экспорт / Импорт / Сброс',
+        storageNote: 'Правки сохраняются локально в браузере (localStorage). Используйте экспорт/импорт JSON, чтобы переносить базу между телефоном и ПК.',
+        allPlacesList: 'Список всех точек', showPaused: 'Показывать на паузе',
+        linkCopied: 'Ссылка скопирована', savedOk: 'Сохранено', deletedOk: 'Точка удалена',
+        passHint: 'Покажите этот экран сотруднику заведения для получения скидки',
+        passClose: 'Закрыть пропуск', wrongPin: 'Неверный PIN-код',
+        passStaffLabel: 'Cho nhân viên',
+        passCodeLabel: 'Код верификации',
+        passTimerValid: 'Действует',
+        passTimerExpired: 'Срок действия истёк — нажмите «Обновить таймер»',
+        passRefreshTimer: 'Обновить таймер',
+        confirmDelete: 'Удалить эту точку?'
+      },
+      en: {
+        navMap: 'MAP', navCatalog: 'CATALOG', navAdmin: 'MANAGE', adminShort: 'ADMIN',
+        heroEyebrow: '<span data-i18n="heroEyebrow">KARMA PRIVILEGE · НЯЧАНГ</span>',
+        heroTitle: '<span data-i18n="heroTitle">ОТКРОЙТЕ НЯЧАНГ</span>',
+        layerKarma: 'PARTNERS', layerSights: 'SIGHTS',
+        howToClaimTitle: 'How to claim your discount',
+        howToClaimSteps: '1. Open Guest Pass · 2. Show it to staff before paying · 3. Your privilege discount applies automatically.',
+        copyAddress: 'Copy address', addressCopied: 'Address copied',
+        searchPlaceholder: 'Search venues, discounts, sights...',
+        heroSubtitle: 'An exclusive collection of KARMA partner discounts and iconic Nha Trang landmarks. No sign-up required.',
+        sortDiscount: 'By discount', sortDistance: 'Nearest to me', sortCategory: 'By category', sortName: 'By name (A–Z)',
+        btnDetails: 'Details', btnOnMap: 'On Map', btnRoute: 'Route', btnReset: 'Reset filters',
+        btnPass: 'Guest Pass', btnShare: 'Share', btnEdit: 'Edit', btnDelete: 'Delete',
+        btnAddPlace: 'Add place', btnManageBase: 'Data / JSON', btnUndo: 'Undo last edit',
+        btnResetDefault: 'Reset to default 10', btnLogout: 'Lock', btnCancel: 'Cancel', btnEnter: 'Unlock', btnSave: 'Save',
+        secPartners: 'KARMA PRIVILEGE Partners', secSights: 'Places to Visit in Nha Trang', secResults: 'Filtered Results',
+        labelTerms: 'Discount Terms', labelAddress: 'Address', labelHours: 'Opening Hours', labelVerified: 'Verified',
+        hoursUnknown: 'To be confirmed', badgePartner: 'KARMA Partner', badgeSight: 'Place to Visit', badgePaused: 'Paused',
+        emptyTitle: 'No results found', emptyText: 'Try adjusting your search query or resetting category filters.',
+        geoOk: 'Your location has been found', geoFail: 'Geolocation unavailable. Showing Nha Trang center.',
+        mapUnavailable: 'The map could not be loaded. Check your internet connection and refresh the page.',
+        tileWarning: 'Some map tiles failed to load. Markers and directions remain available.',
+        btnRetryMap: 'Reload map tiles', tileSwitched: 'Map layer switched',
+        pickBanner: 'Tap on the map to pick coordinates',
+        pinTitle: 'Admin Mode', pinHint: 'Enter PIN (default: 1234). Edit discounts, add or delete venues.',
+        adminPanelTitle: 'Manage Places', jsonToolsTitle: 'Export / Import / Reset',
+        storageNote: 'Changes are stored locally in this browser (localStorage). Use JSON export/import to sync between phone and PC.',
+        allPlacesList: 'All places', showPaused: 'Show paused',
+        linkCopied: 'Link copied', savedOk: 'Saved', deletedOk: 'Place deleted',
+        passHint: 'Show this screen to the staff to claim your privilege discount',
+        passClose: 'Close pass', wrongPin: 'Wrong PIN',
+        passStaffLabel: 'Show to staff',
+        passCodeLabel: 'Verification code',
+        passTimerValid: 'Valid for',
+        passTimerExpired: 'Expired — tap "Refresh timer"',
+        passRefreshTimer: 'Refresh timer',
+        confirmDelete: 'Delete this place?'
+      }
+    };
+
+    const DEFAULT_PLACES = [
+      {
+        id: 'smoky-pit', layer: 'karma', category: 'food', status: 'active',
+        nameRu: 'Smoky Pit', nameEn: 'Smoky Pit', discount: 6,
+        karmaOffer: {
+          percent: 6,
+          staffPhraseVi: 'Khách hàng KARMA PRIVILEGE — giảm {percent}%',
+          staffPhraseEn: 'KARMA PRIVILEGE customer — {percent}% off'
+        },
+        descRu: 'Мясной ресторан и гриль с насыщенным вкусом блюд на огне и уютной атмосферой.',
+        descEn: 'Grill restaurant and smokehouse featuring rich fire-cooked mains.',
+        termsRu: 'Скидка для наших клиентов на основные блюда (не ланч)',
+        termsEn: 'Discount for our clients on main dishes (excluding lunch)',
+        addressRu: 'Нячанг (см. точную метку в Google Maps)', addressEn: 'Nha Trang (see exact pin in Google Maps)',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '20.12.2026',
+        mapUrl: 'https://maps.app.goo.gl/5GDvEySPRmb4EwL57?g_st=ac',
+        lat: 12.2382, lng: 109.1951,
+        image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'kochevnik', layer: 'karma', category: 'food', status: 'active',
+        nameRu: 'Кочевник', nameEn: 'Kochevnik', discount: 5,
+        karmaOffer: {
+          percent: 5,
+          staffPhraseVi: 'Khách hàng KARMA PRIVILEGE — giảm {percent}%',
+          staffPhraseEn: 'KARMA PRIVILEGE customer — {percent}% off'
+        },
+        descRu: 'Ресторан с тёплым гостеприимством и большим выбором сытных блюд.',
+        descEn: 'Restaurant offering warm hospitality and a wide selection of hearty dishes.',
+        termsRu: 'Скидка на все блюда. Планируется 3 ресторана, пока открыта 1 точка.',
+        termsEn: 'Discount on all dishes. 3 branches planned, 1 location currently open.',
+        addressRu: 'Нячанг (см. точную метку в Google Maps)', addressEn: 'Nha Trang (see exact pin in Google Maps)',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '20.12.2026',
+        mapUrl: 'https://maps.app.goo.gl/nzJC38SNhhnVcT3m7?g_st=aw',
+        lat: 12.2445, lng: 109.1948,
+        image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'golden-henderson-spa', layer: 'karma', category: 'spa', status: 'active',
+        nameRu: 'Golden Henderson Spa', nameEn: 'Golden Henderson Spa', discount: 30,
+        karmaOffer: {
+          percent: 30,
+          staffPhraseVi: 'Khách hàng KARMA PRIVILEGE — giảm {percent}%',
+          staffPhraseEn: 'KARMA PRIVILEGE customer — {percent}% off'
+        },
+        descRu: 'Премиальный SPA-салон с программами глубокого расслабления и ухода в Нячанге.',
+        descEn: 'Premium SPA salon offering deep relaxation and massage treatments in Nha Trang.',
+        termsRu: 'Скидка на массаж ног и всего тела',
+        termsEn: 'Discount on foot and full body massage',
+        addressRu: 'Нячанг (см. точную метку в Google Maps)', addressEn: 'Nha Trang (see exact pin in Google Maps)',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '20.12.2026',
+        mapUrl: 'https://maps.app.goo.gl/rAkeCAVMVaSxj5JE6?g_st=ac',
+        lat: 12.2361, lng: 109.1965,
+        image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'pravilo', layer: 'karma', category: 'entertainment', status: 'active',
+        nameRu: 'Правило', nameEn: 'Pravilo', discount: 15,
+        karmaOffer: {
+          percent: 15,
+          staffPhraseVi: 'Khách hàng KARMA PRIVILEGE — giảm {percent}%',
+          staffPhraseEn: 'KARMA PRIVILEGE customer — {percent}% off'
+        },
+        descRu: 'Пространство активного отдыха, оздоровительных практик и новых впечатлений.',
+        descEn: 'Space for active leisure, wellness practices, and memorable experiences.',
+        termsRu: 'Скидка для наших клиентов', termsEn: 'Discount for our clients',
+        addressRu: 'Нячанг (см. точную метку в Google Maps)', addressEn: 'Nha Trang (see exact pin in Google Maps)',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '20.12.2026',
+        mapUrl: 'https://maps.app.goo.gl/VV51yCimiRnrQkut5',
+        lat: 12.2412, lng: 109.1932,
+        image: 'https://images.unsplash.com/photo-1600334089648-b0d9d3028eb2?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'astana-halal', layer: 'karma', category: 'food', status: 'active',
+        nameRu: 'Астана Халяль', nameEn: 'Astana Halal', discount: 5,
+        karmaOffer: {
+          percent: 5,
+          staffPhraseVi: 'Khách hàng KARMA PRIVILEGE — giảm {percent}%',
+          staffPhraseEn: 'KARMA PRIVILEGE customer — {percent}% off'
+        },
+        descRu: 'Халяльная кухня в Нячанге — отличный выбор для обеда или семейного ужина.',
+        descEn: 'Halal cuisine in Nha Trang — great choice for lunch or family dinners.',
+        termsRu: 'Скидка для наших клиентов', termsEn: 'Discount for our clients',
+        addressRu: 'Нячанг (см. точную метку в Google Maps)', addressEn: 'Nha Trang (see exact pin in Google Maps)',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '20.12.2026',
+        mapUrl: 'https://maps.app.goo.gl/J6wUtT1A61kA1CiJ7',
+        lat: 12.2395, lng: 109.1972,
+        image: 'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'leather-souvenirs', layer: 'karma', category: 'shopping', status: 'active',
+        nameRu: 'Кожаные изделия и сувениры', nameEn: 'Leather & Souvenirs', discount: 10,
+        karmaOffer: {
+          percent: 10,
+          staffPhraseVi: 'Khách hàng KARMA PRIVILEGE — giảm {percent}%',
+          staffPhraseEn: 'KARMA PRIVILEGE customer — {percent}% off'
+        },
+        descRu: 'Изделия из натуральной кожи, аксессуары и памятные сувениры из Вьетнама.',
+        descEn: 'Genuine leather goods, accessories, and memorable souvenirs from Vietnam.',
+        termsRu: 'Скидка для наших клиентов', termsEn: 'Discount for our clients',
+        addressRu: 'Нячанг (см. точную метку в Google Maps)', addressEn: 'Nha Trang (see exact pin in Google Maps)',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '20.12.2026',
+        mapUrl: 'https://maps.app.goo.gl/d6kzab4EQUr7bDfK7?g_st=ic',
+        lat: 12.2350, lng: 109.1958,
+        image: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'po-nagar', layer: 'sights', category: 'sights', status: 'active',
+        nameRu: 'Башни По Нагар', nameEn: 'Po Nagar Cham Towers', discount: null,
+        descRu: 'Древний храмовый комплекс цивилизации Чампа с панорамным видом на реку Кай.',
+        descEn: 'Ancient Cham temple complex overlooking the Cai River and Nha Trang bay.',
+        termsRu: null, termsEn: null,
+        addressRu: '61 Hai Thang Tu, Nha Trang', addressEn: '61 Hai Thang Tu, Nha Trang',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '',
+        mapUrl: 'https://www.google.com/maps/dir/?api=1&destination=12.2654,109.1953',
+        lat: 12.2654, lng: 109.1953,
+        image: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'long-son-pagoda', layer: 'sights', category: 'sights', status: 'active',
+        nameRu: 'Пагода Лонг Шон', nameEn: 'Long Son Pagoda', discount: null,
+        descRu: 'Знаменитый буддийский храм с гигантской белой статуей Будды на вершине холма.',
+        descEn: 'Historic Buddhist pagoda crowned by a giant white Buddha statue.',
+        termsRu: null, termsEn: null,
+        addressRu: '22 Duong 23/10, Nha Trang', addressEn: '22 Duong 23/10, Nha Trang',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '',
+        mapUrl: 'https://www.google.com/maps/dir/?api=1&destination=12.2511,109.1807',
+        lat: 12.2511, lng: 109.1807,
+        image: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'nha-trang-cathedral', layer: 'sights', category: 'sights', status: 'active',
+        nameRu: 'Собор Христа Царя', nameEn: 'Nha Trang Cathedral', discount: null,
+        descRu: 'Каменный собор во французском готическом стиле на холме в центре города.',
+        descEn: 'French Gothic stone cathedral perched on a hill in central Nha Trang.',
+        termsRu: null, termsEn: null,
+        addressRu: '01 Thai Nguyen, Nha Trang', addressEn: '01 Thai Nguyen, Nha Trang',
+        hoursRu: 'Информация уточняется', hoursEn: 'To be confirmed',
+        phone: '', contactUrl: '', verifiedAt: '',
+        mapUrl: 'https://www.google.com/maps/dir/?api=1&destination=12.2467,109.1890',
+        lat: 12.2467, lng: 109.1890,
+        image: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'nha-trang-beach', layer: 'sights', category: 'sights', status: 'active',
+        nameRu: 'Пляж Нячанг', nameEn: 'Nha Trang Beach', discount: null,
+        descRu: 'Знаменитый городской пляж с мягким песком, лазурной водой и набережной Чан Фу.',
+        descEn: 'Iconic city beach with soft sand, turquoise water, and the Tran Phu promenade.',
+        termsRu: null, termsEn: null,
+        addressRu: 'Tran Phu Blvd, Nha Trang', addressEn: 'Tran Phu Blvd, Nha Trang',
+        hoursRu: 'Круглосуточно', hoursEn: 'Open 24 hours',
+        phone: '', contactUrl: '', verifiedAt: '',
+        mapUrl: 'https://www.google.com/maps/dir/?api=1&destination=12.2385,109.1985',
+        lat: 12.2385, lng: 109.1985,
+        image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80'
+      }
+    ];
+
+    // ==================== STATE ====================
+    let PLACES = loadPlaces();
+    let FAVS = loadJson(STORAGE_KEY_FAVS, []);
+    const savedPrefs = loadJson(STORAGE_KEY_PREFS, {});
+    const state = {
+      lang: savedPrefs.lang || 'ru',
+      page: 'map',
+      category: 'all',
+      search: '',
+      sort: savedPrefs.sort || 'discount',
+      layers: savedPrefs.layers || { karma: true, sights: true },
+      onlyFavs: false,
+      selectedId: null,
+      selectedPassId: null,
+      admin: false,
+      userLatLng: null,
+      pickMode: false,
+      tileProviderIdx: 0
+    };
+
+    let map = null;
+    let markerGroup = null;
+    let activeTileLayer = null;
+    let userLocationMarker = null;
+
+    const TILE_PROVIDERS = [
+      { name: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', options: { maxZoom: 19, attribution: '&copy; OpenStreetMap' } },
+      { name: 'Carto Voyager', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', options: { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OSM &copy; CARTO' } },
+      { name: 'ESRI Street', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', options: { maxZoom: 19, attribution: 'Tiles &copy; Esri' } }
+    ];
+
+    function loadJson(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify({ lang: state.lang, sort: state.sort, layers: state.layers })); } catch {}
+    }
+    function loadPlaces() {
+      const saved = loadJson(STORAGE_KEY_PLACES, null);
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+      return JSON.parse(JSON.stringify(DEFAULT_PLACES));
+    }
+    function persistPlaces(saveUndo = true) {
+      if (saveUndo) {
+        try { localStorage.setItem(STORAGE_KEY_UNDO, JSON.stringify(PLACES)); } catch {}
+      }
+      try { localStorage.setItem(STORAGE_KEY_PLACES, JSON.stringify(PLACES)); } catch {}
+    }
+    function backupUndoBeforeChange() {
+      try { localStorage.setItem(STORAGE_KEY_UNDO, JSON.stringify(PLACES)); } catch {}
+    }
+
+    // ==================== INIT ====================
+    document.addEventListener('DOMContentLoaded', () => {
+document.getElementById('sort-select').value = state.sort;
+      applyTranslations();
+      updateLangButtons();
+      updateLayerButtons();
+      updateFavBadge();
+      updateAdminUi();
+      renderCategories();
+      window.addEventListener('hashchange', handleRoute);
+      handleRoute();
+    });
+
+    // ==================== ROUTING ====================
+    function navigateTo(page, id = null) {
+      if (page === 'map') {
+        window.location.hash = id ? `#/map?place=${encodeURIComponent(id)}` : '#/map';
+      } else {
+        window.location.hash = id ? `#/catalog/${encodeURIComponent(id)}` : '#/catalog';
+      }
+    }
+
+    function handleRoute() {
+      const hash = window.location.hash || '#/map';
+      const stripped = hash.replace(/^#\/?/, '');
+      const [path, queryStr] = stripped.split('?');
+      const params = new URLSearchParams(queryStr || '');
+
+      if (path.startsWith('catalog')) {
+        state.page = 'catalog';
+        document.getElementById('page-map').classList.add('hidden');
+        document.getElementById('page-catalog').classList.remove('hidden');
+        renderCatalog();
+        const parts = path.split('/');
+        if (parts[1]) {
+          const exists = PLACES.some(x => x.id === parts[1]);
+          if (!exists) {
+            history.replaceState(null, '', '#/catalog');
+            showToast(I18N[state.lang].emptyTitle);
+            closeDetail(false);
+          } else {
+            openDetail(parts[1], { fromRoute: true });
+          }
+        } else {
+          closeDetail(false);
+        }
+      } else {
+        state.page = 'map';
+        closeDetail(false);
+        document.getElementById('page-catalog').classList.add('hidden');
+        document.getElementById('page-map').classList.remove('hidden');
+        const placeId = params.get('place');
+        if (map) {
+          setTimeout(() => map.invalidateSize(), 80);
+          if (placeId) focusPlaceOnMap(placeId); else renderMarkers();
+        } else {
+          ensureLeafletLoaded()
+            .then(() => {
+              if (typeof L === 'undefined') return;
+              initMap();
+              if (placeId) focusPlaceOnMap(placeId); else renderMarkers();
+            })
+            .catch(() => {
+              document.getElementById('map-fallback').classList.remove('hidden');
+            });
+        }
+      }
+      updateNavButtons();
+    }
+
+    function updateNavButtons() {
+      const isMap = state.page === 'map';
+      ['nav-d-map', 'nav-m-map'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = el.className.replace(/gold-gradient|text-muted|hover:text-ivory/g, '').trim();
+        el.classList.add(...(isMap ? ['gold-gradient'] : ['text-muted', 'hover:text-ivory']));
+      });
+      ['nav-d-catalog', 'nav-m-catalog'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = el.className.replace(/gold-gradient|text-muted|hover:text-ivory/g, '').trim();
+        el.classList.add(...(!isMap ? ['gold-gradient'] : ['text-muted', 'hover:text-ivory']));
+      });
+    }
+
+    // ==================== LANGUAGE ====================
+    function setLanguage(lang) {
+      state.lang = lang;
+      savePrefs();
+      updateLangButtons();
+      applyTranslations();
+      renderCategories();
+      renderMarkers();
+      renderCatalog();
+      if (state.selectedId && !document.getElementById('map-card-wrap').classList.contains('hidden')) {
+        const p = PLACES.find(x => x.id === state.selectedId); if (p) showMapCard(p);
+      }
+      if (state.selectedId && !document.getElementById('detail-modal').classList.contains('hidden')) {
+        openDetail(state.selectedId);
+      }
+    }
+
+    function updateLangButtons() {
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.dataset.lang === state.lang;
+        btn.classList.toggle('bg-gold', active);
+        btn.classList.toggle('text-bg', active);
+        btn.classList.toggle('text-muted', !active);
+      });
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n'); if (t[k]) el.textContent = t[k];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const k = el.getAttribute('data-i18n-placeholder'); if (t[k]) el.placeholder = t[k];
+      });
+    }
+
+    // ==================== FAVORITES & DISTANCE ====================
+    function toggleFavorite(id, ev) {
+      if (ev) ev.stopPropagation();
+      if (FAVS.includes(id)) FAVS = FAVS.filter(x => x !== id);
+      else FAVS.push(id);
+      try { localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify(FAVS)); } catch {}
+      updateFavBadge();
+      renderMarkers();
+      renderCatalog();
+      if (state.selectedId === id && !document.getElementById('map-card-wrap').classList.contains('hidden')) {
+        const p = PLACES.find(x => x.id === id); if (p) showMapCard(p);
+      }
+      if (state.selectedId === id && !document.getElementById('detail-modal').classList.contains('hidden')) {
+        openDetail(id);
+      }
+    }
+
+    function toggleFavFilter() {
+      state.onlyFavs = !state.onlyFavs;
+      updateFavBadge();
+      renderMarkers();
+      renderCatalog();
+    }
+
+    function updateFavBadge() {
+      document.getElementById('fav-count-badge').textContent = FAVS.length;
+      const btn = document.getElementById('fav-filter-btn');
+      btn.classList.toggle('border-gold', state.onlyFavs);
+      btn.classList.toggle('text-goldLight', state.onlyFavs);
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDistance(p) {
+      if (!state.userLatLng) return '';
+      const km = haversineKm(state.userLatLng[0], state.userLatLng[1], p.lat, p.lng);
+      return km < 1 ? `${Math.round(km * 1000)} м` : `${km.toFixed(1)} км`;
+    }
+
+    // ==================== FILTERS ====================
+    function handleSearch(val) {
+      state.search = val;
+      const ms = document.getElementById('map-search');
+      const cs = document.getElementById('catalog-search');
+      if (ms.value !== val) ms.value = val;
+      if (cs.value !== val) cs.value = val;
+      const has = val.trim().length > 0;
+      document.getElementById('map-clear-btn').classList.toggle('hidden', !has);
+      document.getElementById('catalog-clear-btn').classList.toggle('hidden', !has);
+      renderMarkers();
+      renderCatalog();
+    }
+
+    function handleSort(val) {
+      state.sort = val;
+      savePrefs();
+      if (val === 'distance' && !state.userLatLng) locateUser();
+      renderCatalog();
+    }
+
+    function selectCategory(id) {
+      state.category = id;
+      renderCategories();
+      renderMarkers();
+      renderCatalog();
+    }
+
+    function toggleLayer(layer) {
+      state.layers[layer] = !state.layers[layer];
+      savePrefs();
+      updateLayerButtons();
+      renderMarkers();
+    }
+
+    function updateLayerButtons() {
+      const kBtn = document.getElementById('layer-btn-karma');
+      const sBtn = document.getElementById('layer-btn-sights');
+      kBtn.classList.toggle('border-gold', state.layers.karma);
+      kBtn.classList.toggle('text-goldLight', state.layers.karma);
+      kBtn.classList.toggle('opacity-50', !state.layers.karma);
+      sBtn.classList.toggle('border-[#28A9A5]', state.layers.sights);
+      sBtn.classList.toggle('text-ivory', state.layers.sights);
+      sBtn.classList.toggle('opacity-50', !state.layers.sights);
+
+      const karmaCount = PLACES.filter(p => p.layer === 'karma' && (state.admin || p.status !== 'paused')).length;
+      const sightsCount = PLACES.filter(p => p.layer === 'sights' && (state.admin || p.status !== 'paused')).length;
+      document.getElementById('layer-count-karma').textContent = `(${karmaCount})`;
+      document.getElementById('layer-count-sights').textContent = `(${sightsCount})`;
+    }
+
+    function resetAllFilters() {
+      state.category = 'all';
+      state.onlyFavs = false;
+      state.layers = { karma: true, sights: true };
+      savePrefs();
+      handleSearch('');
+      updateLayerButtons();
+      updateFavBadge();
+      renderCategories();
+      renderMarkers();
+      renderCatalog();
+    }
+
+    function renderCategories() {
+      const html = Object.values(CATEGORIES).map(cat => {
+        const active = state.category === cat.id;
+        const label = state.lang === 'ru' ? cat.ru : cat.en;
+        return `
+          <button onclick="selectCategory('${cat.id}')" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-2 border transition shadow-md ${
+            active ? 'gold-gradient border-gold font-bold' : 'bg-surface/95 border-gold/25 text-ivory hover:border-gold'
+          }">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${active ? '#101C17' : cat.color}"></span>
+            <span>${label}</span>
+          </button>`;
+      }).join('');
+      document.getElementById('map-categories').innerHTML = html;
+      document.getElementById('catalog-categories').innerHTML = html;
+    }
+
+    function getFilteredPlaces(applyLayerFilter = true) {
+      const q = state.search.trim().toLowerCase();
+      return PLACES.filter(p => {
+        if (!state.admin && p.status === 'paused') return false;
+        if (applyLayerFilter && !state.layers[p.layer]) return false;
+        if (state.onlyFavs && !FAVS.includes(p.id)) return false;
+        if (state.category !== 'all' && p.category !== state.category) return false;
+        if (q) {
+          const cat = CATEGORIES[p.category] || CATEGORIES.food;
+          const haystack = [
+            p.nameRu, p.nameEn, p.descRu, p.descEn,
+            p.addressRu, p.addressEn, cat.ru, cat.en,
+            p.termsRu || '', p.termsEn || ''
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    // ==================== LEAFLET MAP ====================
+    const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    let _leafletPromise = null;
+
+    function ensureLeafletLoaded() {
+      if (typeof L !== 'undefined') return Promise.resolve();
+      if (_leafletPromise) return _leafletPromise;
+      _leafletPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = LEAFLET_JS_URL;
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => {
+          _leafletPromise = null;
+          reject(new Error('Leaflet JS failed to load'));
+        };
+        document.head.appendChild(s);
+      });
+      return _leafletPromise;
+    }
+
+    function initMap() {
+      map = L.map('leaflet-map', {
+        center: [12.2388, 109.1967], zoom: 13, zoomControl: false, attributionControl: true
+      });
+      loadTileProvider(0);
+      markerGroup = L.layerGroup().addTo(map);
+
+      map.on('click', (e) => {
+        if (state.pickMode) {
+          document.getElementById('f-lat').value = e.latlng.lat.toFixed(6);
+          document.getElementById('f-lng').value = e.latlng.lng.toFixed(6);
+          cancelPickMode();
+          document.getElementById('edit-modal').classList.remove('hidden');
+          showToast(`${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`);
+          return;
+        }
+        closeMapCard();
+      });
+    }
+
+    function loadTileProvider(idx) {
+      if (!map) return;
+      state.tileProviderIdx = idx;
+      let errCount = 0;
+      let loadedOnce = false;
+      if (activeTileLayer) { map.removeLayer(activeTileLayer); activeTileLayer = null; }
+      const provider = TILE_PROVIDERS[idx];
+      activeTileLayer = L.tileLayer(provider.url, provider.options);
+      activeTileLayer.on('tileload', () => {
+        loadedOnce = true; errCount = 0;
+        document.getElementById('map-fallback').classList.add('hidden');
+      });
+      activeTileLayer.on('tileerror', () => {
+        errCount += 1;
+        if (!loadedOnce && errCount >= 3) {
+          if (idx + 1 < TILE_PROVIDERS.length) {
+            showToast(`${I18N[state.lang].tileSwitched}: ${TILE_PROVIDERS[idx + 1].name}`);
+            loadTileProvider(idx + 1);
+          } else {
+            document.getElementById('map-fallback').classList.remove('hidden');
+          }
+        } else if (loadedOnce && errCount >= 5) {
+          showToast(I18N[state.lang].tileWarning); errCount = 0;
+        }
+      });
+      activeTileLayer.addTo(map);
+    }
+
+    function cycleTileProvider() {
+      if (!map) return;
+      const next = (state.tileProviderIdx + 1) % TILE_PROVIDERS.length;
+      loadTileProvider(next);
+      showToast(`${I18N[state.lang].tileSwitched}: ${TILE_PROVIDERS[next].name}`);
+    }
+
+    function retryMapTiles() {
+      document.getElementById('map-fallback').classList.add('hidden');
+      if (map) {
+        loadTileProvider(0);
+        map.invalidateSize();
+      } else {
+        ensureLeafletLoaded()
+          .then(() => {
+            initMap();
+            const placeId = new URLSearchParams((window.location.hash.split('?')[1] || '')).get('place');
+            if (placeId) focusPlaceOnMap(placeId); else renderMarkers();
+          })
+          .catch(() => {
+            document.getElementById('map-fallback').classList.remove('hidden');
+          });
+      }
+    }
+
+    function getPinSubLabel(p) {
+      const id = (p.id || '').toLowerCase();
+      const name = (p.nameRu || '').toLowerCase();
+      if (id.includes('halal') || name.includes('халяль')) return 'HALAL';
+      if (id.includes('smoky') || name.includes('smoky')) return 'GRILL';
+      if (id.includes('spa') || p.category === 'spa') return 'SPA';
+      if (p.category === 'sights') return state.lang === 'ru' ? 'ФОТО' : 'SIGHT';
+      return '';
+    }
+
+    function formatDiscountBadge(place) {
+      if (!place || place.layer === 'sights') return null;
+      const pct = place.karmaOffer?.percent ?? place.discount;
+      if (!Number.isFinite(pct) || pct <= 0) return null;
+      return `−${Math.round(pct)}%`;
+    }
+
+    function renderMarkers() {
+      if (!map || !markerGroup) return;
+      markerGroup.clearLayers();
+      const items = getFilteredPlaces(true);
+      if (state.selectedId && !items.some(p => p.id === state.selectedId)) {
+        state.selectedId = null;
+        document.getElementById('map-card-wrap').classList.add('hidden');
+      }
+      items.forEach(p => {
+        const cat = CATEGORIES[p.category] || CATEGORIES.food;
+        const isSelected = state.selectedId === p.id;
+        const isPaused = p.status === 'paused';
+        const title = (state.lang === 'ru' ? p.nameRu : p.nameEn) || '';
+        const sub = getPinSubLabel(p);
+        const gradId = `pin-grad-${p.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+        const strokeCol = isSelected ? '#F4F5EF' : (cat.stroke || '#D4B46A');
+
+        const svgPin = `
+          <svg class="karma-drop-svg" viewBox="0 0 120 152" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="${gradId}" cx="50%" cy="22%" r="68%">
+                <stop offset="0%" stop-color="${cat.gradLight}"/>
+                <stop offset="68%" stop-color="${cat.color}"/>
+                <stop offset="100%" stop-color="${cat.gradDark}"/>
+              </radialGradient>
+            </defs>
+            <path d="M60 4 C27 4 6 29 6 58 C6 88 44 121 60 148 C76 121 114 88 114 58 C114 29 93 4 60 4 Z"
+                  fill="url(#${gradId})" stroke="${strokeCol}" stroke-width="${isSelected ? '5.5' : '4'}"/>
+            <path d="M60 11 C32 11 14 32 14 57 C14 63 15 69 18 75 C24 44 43 22 60 22 C77 22 96 44 102 75 C105 69 106 63 106 57 C106 32 88 11 60 11 Z"
+                  fill="rgba(255,255,255,0.18)"/>
+          </svg>`;
+
+        const discountBadge = formatDiscountBadge(p);
+        const discountHtml = discountBadge
+          ? `<div class="karma-drop-ribbon">${discountBadge}</div>`
+          : '';
+        const subHtml = sub
+          ? `<div class="karma-drop-sub">${sub}</div>`
+          : '';
+
+        const icon = L.divIcon({
+          className: '',
+          html: `
+            <div class="karma-drop ${isSelected ? 'selected' : ''} ${isPaused ? 'paused' : ''}">
+              ${svgPin}
+              <div class="karma-drop-content">
+                <div class="karma-drop-icon">${cat.icon}</div>
+                <div class="karma-drop-title">${title}</div>
+                ${discountHtml}
+                ${subHtml}
+              </div>
+              <div class="karma-drop-glow"></div>
+            </div>`,
+          iconSize: [66, 86],
+          iconAnchor: [33, 82]
+        });
+
+        const m = L.marker([p.lat, p.lng], { icon });
+        m.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          if (state.pickMode) return;
+          state.selectedId = p.id;
+          renderMarkers();
+          showMapCard(p);
+          map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 15), { duration: 0.6 });
+          history.replaceState(null, '', '#/map?place=' + encodeURIComponent(p.id));
+        });
+        m.addTo(markerGroup);
+      });
+    }
+
+    function focusPlaceOnMap(id) {
+      const p = PLACES.find(x => x.id === id);
+      if (!p) {
+        history.replaceState(null, '', '#/map');
+        showToast(I18N[state.lang].emptyTitle);
+        return;
+      }
+      state.layers[p.layer] = true;
+      updateLayerButtons();
+      state.selectedId = p.id;
+      setTimeout(() => {
+        renderMarkers(); showMapCard(p);
+        if (map) { map.invalidateSize(); map.flyTo([p.lat, p.lng], 15.5, { duration: 0.7 }); }
+      }, 120);
+    }
+
+    function showMapCard(p) {
+      const t = I18N[state.lang];
+      const cat = CATEGORIES[p.category] || CATEGORIES.food;
+      const name = state.lang === 'ru' ? p.nameRu : p.nameEn;
+      const desc = state.lang === 'ru' ? p.descRu : p.descEn;
+      const terms = state.lang === 'ru' ? p.termsRu : p.termsEn;
+      const address = state.lang === 'ru' ? p.addressRu : p.addressEn;
+      const isFav = FAVS.includes(p.id);
+      const dist = formatDistance(p);
+
+      document.getElementById('map-card').innerHTML = `
+        <div class="relative h-36 w-full bg-card overflow-hidden">
+          <img src="${p.image || FALLBACK_IMG}" alt="${name}" class="w-full h-full object-cover" onerror="this.src=FALLBACK_IMG" />
+          <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/20 to-transparent"></div>
+          <div class="absolute top-2.5 right-2.5 flex gap-1.5">
+            <button onclick="toggleFavorite('${p.id}', event)" class="w-8 h-8 rounded-full bg-bg/80 border border-gold/30 flex items-center justify-center ${isFav ? 'text-gold' : 'text-ivory'} hover:border-gold transition">♥</button>
+            <button onclick="closeMapCard()" class="w-8 h-8 rounded-full bg-bg/80 border border-gold/30 text-ivory flex items-center justify-center hover:bg-gold hover:text-bg transition">✕</button>
+          </div>
+          <div class="absolute bottom-2.5 left-3.5 flex items-center gap-1.5 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:${cat.color}">${state.lang === 'ru' ? cat.ru : cat.en}</span>
+            ${formatDiscountBadge(p) ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold gold-gradient">${formatDiscountBadge(p)}</span>` : ''}
+            ${dist ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-bg/85 text-goldLight border border-gold/25">${dist}</span>` : ''}
+            ${p.status === 'paused' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-900/80 text-red-200">${t.badgePaused}</span>` : ''}
+          </div>
+        </div>
+        <div class="p-4">
+          <h3 class="font-serif text-2xl font-bold text-ivory leading-tight mb-1">${name}</h3>
+          <p class="text-xs text-muted leading-relaxed mb-2.5 line-clamp-2">${desc || ''}</p>
+          ${terms ? `<div class="bg-card/80 border border-gold/25 text-goldLight text-xs px-3 py-2 rounded-xl mb-2.5">${terms}</div>` : ''}
+          <div class="flex items-center gap-1.5 text-[11px] text-muted mb-3">
+            <span class="truncate">${address || ''}</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="navigateTo('catalog', '${p.id}')" class="flex-1 py-2.5 px-2 rounded-xl border border-gold/55 text-goldLight text-[11px] font-bold hover:bg-gold/10 transition">${t.btnDetails}</button>
+            ${(p.discount || p.karmaOffer?.percent) ? `<button onclick="openPassModal('${p.id}')" class="py-2.5 px-2.5 rounded-xl bg-card border border-gold/40 text-goldLight text-[11px] font-bold">${t.btnPass}</button>` : ''}
+            <a href="${p.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 px-2 rounded-xl gold-gradient text-[11px] font-bold flex items-center justify-center gap-1 hover:brightness-105 transition">${t.btnRoute}</a>
+          </div>
+          ${state.admin ? `
+            <div class="flex gap-1.5 mt-2 pt-2 border-t border-gold/20">
+              <button onclick="openEditForm('${p.id}')" class="flex-1 py-1.5 rounded-lg bg-card border border-gold/30 text-goldLight text-[11px] font-bold">✎ ${t.btnEdit}</button>
+              <button onclick="deletePlace('${p.id}')" class="py-1.5 px-3 rounded-lg border border-red-400/50 text-red-300 text-[11px] font-bold">✕ ${t.btnDelete}</button>
+            </div>
+          ` : ''}
+        </div>`;
+      document.getElementById('map-card-wrap').classList.remove('hidden');
+    }
+
+    function closeMapCard() {
+      document.getElementById('map-card-wrap').classList.add('hidden');
+      state.selectedId = null;
+      renderMarkers();
+      if (window.location.hash.startsWith('#/map?place=')) {
+        history.replaceState(null, '', '#/map');
+      }
+    }
+
+    function zoomMap(delta) { if (map) map.setZoom(map.getZoom() + delta); }
+    function resetMapView() { if (map) map.flyTo([12.2388, 109.1967], 13, { duration: 0.65 }); }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function locateUser() {
+      const t = I18N[state.lang];
+      if (!navigator.geolocation) { showToast(t.geoFail); return; }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.userLatLng = [pos.coords.latitude, pos.coords.longitude];
+          if (map) {
+            if (userLocationMarker) map.removeLayer(userLocationMarker);
+            const dotIcon = L.divIcon({
+              className: '',
+              html: '<div style="width:16px;height:16px;border-radius:50%;background:#3B82F6;border:2.5px solid #fff;box-shadow:0 0 0 6px rgba(59,130,246,0.32);"></div>',
+              iconSize: [16, 16], iconAnchor: [8, 8]
+            });
+            userLocationMarker = L.marker(state.userLatLng, { icon: dotIcon }).addTo(map);
+            map.flyTo(state.userLatLng, 15, { duration: 0.65 });
+          }
+          renderCatalog();
+          showToast(t.geoOk);
+        },
+        () => { showToast(t.geoFail); if (map) resetMapView(); },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    // ==================== CATALOG ====================
+    function sortPlaces(list) {
+      const arr = [...list];
+      if (state.sort === 'discount') arr.sort((a, b) => (b.discount || 0) - (a.discount || 0));
+      else if (state.sort === 'distance' && state.userLatLng) {
+        arr.sort((a, b) => haversineKm(state.userLatLng[0], state.userLatLng[1], a.lat, a.lng) - haversineKm(state.userLatLng[0], state.userLatLng[1], b.lat, b.lng));
+      } else if (state.sort === 'category') arr.sort((a, b) => a.category.localeCompare(b.category));
+      else arr.sort((a, b) => (state.lang === 'ru' ? a.nameRu : a.nameEn).localeCompare(state.lang === 'ru' ? b.nameRu : b.nameEn));
+      return arr;
+    }
+
+    function renderCardHtml(p) {
+      const t = I18N[state.lang];
+      const cat = CATEGORIES[p.category] || CATEGORIES.food;
+      const name = state.lang === 'ru' ? p.nameRu : p.nameEn;
+      const desc = state.lang === 'ru' ? p.descRu : p.descEn;
+      const terms = state.lang === 'ru' ? p.termsRu : p.termsEn;
+      const address = state.lang === 'ru' ? p.addressRu : p.addressEn;
+      const isFav = FAVS.includes(p.id);
+      const dist = formatDistance(p);
+
+      return `
+        <article class="bg-surface border border-gold/25 rounded-2xl overflow-hidden flex flex-col hover:border-gold/55 hover:-translate-y-1 transition duration-200 shadow-lg ${p.status === 'paused' ? 'opacity-65' : ''}">
+          <div class="relative h-52 w-full bg-card overflow-hidden cursor-pointer group" onclick="navigateTo('catalog', '${p.id}')">
+            <img src="${p.image || FALLBACK_IMG}" alt="${name}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src=FALLBACK_IMG" />
+            <div class="absolute inset-0 bg-gradient-to-t from-surface/85 via-transparent to-transparent"></div>
+            <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold text-white shadow" style="background:${cat.color}">${state.lang === 'ru' ? cat.ru : cat.en}</span>
+                ${p.status === 'paused' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-900/85 text-red-200">${t.badgePaused}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${formatDiscountBadge(p) ? `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold gold-gradient shadow">${formatDiscountBadge(p)}</span>` : ''}
+                <button onclick="toggleFavorite('${p.id}', event)" class="w-7 h-7 rounded-full bg-bg/80 border border-gold/30 flex items-center justify-center text-xs ${isFav ? 'text-gold' : 'text-ivory'}">♥</button>
+              </div>
+            </div>
+          </div>
+          <div class="p-4 flex flex-col flex-1">
+            <div class="flex items-baseline justify-between gap-2 mb-1.5">
+              <h3 onclick="navigateTo('catalog', '${p.id}')" class="font-serif text-2xl font-bold text-ivory hover:text-goldLight cursor-pointer leading-tight">${name}</h3>
+              ${dist ? `<span class="shrink-0 text-[10px] font-bold text-goldLight bg-card px-2 py-0.5 rounded-full border border-gold/25">${dist}</span>` : ''}
+            </div>
+            <p class="text-xs text-muted leading-relaxed line-clamp-2 mb-3">${desc || ''}</p>
+            ${terms ? `<div class="bg-card/75 border border-gold/20 text-goldLight text-[11px] px-3 py-2 rounded-xl mb-3">${terms}</div>` : ''}
+            <div class="flex items-center justify-between text-[11px] text-muted mb-3.5 mt-auto gap-2">
+              <span class="truncate">${address || ''}</span>
+              ${p.verifiedAt ? `<span class="shrink-0 text-[10px] opacity-75">✓ ${p.verifiedAt}</span>` : ''}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="navigateTo('catalog', '${p.id}')" class="py-2 px-1 rounded-xl border border-gold/45 text-goldLight text-[11px] font-bold hover:bg-gold/10 transition">${t.btnDetails}</button>
+              <button onclick="navigateTo('map', '${p.id}')" class="py-2 px-1 rounded-xl bg-card border border-gold/20 text-ivory text-[11px] font-bold hover:border-gold transition">${t.btnOnMap}</button>
+              <a href="${p.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`}" target="_blank" rel="noopener noreferrer" class="py-2 px-1 rounded-xl gold-gradient text-[11px] font-bold flex items-center justify-center hover:brightness-105 transition">${t.btnRoute}</a>
+            </div>
+            ${state.admin ? `
+              <div class="flex gap-1.5 mt-2 pt-2 border-t border-gold/20">
+                <button onclick="openEditForm('${p.id}')" class="flex-1 py-1.5 rounded-lg bg-card border border-gold/30 text-goldLight text-[11px] font-bold">✎ ${t.btnEdit}</button>
+                <button onclick="deletePlace('${p.id}')" class="py-1.5 px-3 rounded-lg border border-red-400/50 text-red-300 text-[11px] font-bold">✕ ${t.btnDelete}</button>
+              </div>
+            ` : ''}
+          </div>
+        </article>`;
+    }
+
+    function renderCatalog() {
+      const t = I18N[state.lang];
+      const container = document.getElementById('catalog-content');
+      const filtered = sortPlaces(getFilteredPlaces(false));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-surface border border-gold/25 rounded-3xl p-10 text-center max-w-md mx-auto my-10">
+            <h3 class="font-serif text-3xl text-ivory mb-2">${t.emptyTitle}</h3>
+            <p class="text-sm text-muted mb-5">${t.emptyText}</p>
+            <button onclick="resetAllFilters()" class="gold-gradient px-6 py-2.5 rounded-xl text-xs font-bold">${t.btnReset}</button>
+          </div>`;
+        return;
+      }
+
+      const showSections = state.category === 'all' && !state.search.trim() && !state.onlyFavs;
+      if (showSections) {
+        const partners = sortPlaces(filtered.filter(p => p.layer === 'karma'));
+        const sights = sortPlaces(filtered.filter(p => p.layer === 'sights'));
+        container.innerHTML = `
+          ${partners.length ? `
+            <div class="flex items-baseline justify-between mb-3.5 mt-2">
+              <h2 class="font-serif text-2xl md:text-3xl font-bold text-goldLight">${t.secPartners}</h2>
+              <span class="text-xs font-semibold text-muted">${partners.length}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">${partners.map(renderCardHtml).join('')}</div>
+          ` : ''}
+          ${sights.length ? `
+            <div class="flex items-baseline justify-between mb-3.5 mt-9">
+              <h2 class="font-serif text-2xl md:text-3xl font-bold text-ivory">${t.secSights}</h2>
+              <span class="text-xs font-semibold text-muted">${sights.length}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">${sights.map(renderCardHtml).join('')}</div>
+          ` : ''}`;
+      } else {
+        container.innerHTML = `
+          <div class="flex items-baseline justify-between mb-3.5 mt-2">
+            <h2 class="font-serif text-2xl md:text-3xl font-bold text-ivory">${t.secResults}</h2>
+            <span class="text-xs font-semibold text-muted">${filtered.length}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">${filtered.map(renderCardHtml).join('')}</div>`;
+      }
+    }
+
+    // ==================== DETAIL, SHARE & DIGITAL GUEST PASS ====================
+    function sharePlace(id) {
+      const url = `${window.location.origin}${window.location.pathname}#/catalog/${encodeURIComponent(id)}`;
+      if (navigator.share) {
+        navigator.share({ title: 'KARMA PRIVILEGE — Nha Trang', url }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast(I18N[state.lang].linkCopied));
+      } else {
+        showToast(url);
+      }
+    }
+
+    function copyTextValue(text) {
+      if (!text) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => showToast(I18N[state.lang].addressCopied)).catch(() => showToast(text));
+      } else {
+        showToast(text);
+      }
+    }
+
+    let _scrollLockY = 0;
+    let _scrollLocked = false;
+
+    function lockBodyScroll() {
+      if (_scrollLocked) return;
+      _scrollLockY = window.scrollY || window.pageYOffset || 0;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${_scrollLockY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
+      _scrollLocked = true;
+    }
+
+    function unlockBodyScroll() {
+      if (!_scrollLocked) return;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.width = '';
+      window.scrollTo(0, _scrollLockY);
+      _scrollLocked = false;
+    }
+
+    function hasAnyModalOpen(exceptId = null) {
+      const ids = ['detail-modal', 'pass-modal', 'pin-modal', 'admin-panel-modal', 'edit-modal'];
+      return ids.some(id => id !== exceptId && !document.getElementById(id).classList.contains('hidden'));
+    }
+
+    function openDetail(id, opts = {}) {
+      const p = PLACES.find(x => x.id === id);
+      if (!p) return;
+      state.selectedId = p.id;
+      const t = I18N[state.lang];
+      const cat = CATEGORIES[p.category] || CATEGORIES.food;
+      const name = state.lang === 'ru' ? p.nameRu : p.nameEn;
+      const desc = state.lang === 'ru' ? p.descRu : p.descEn;
+      const terms = state.lang === 'ru' ? p.termsRu : p.termsEn;
+      const address = state.lang === 'ru' ? p.addressRu : p.addressEn;
+      const hours = state.lang === 'ru' ? p.hoursRu : p.hoursEn;
+      const isFav = FAVS.includes(p.id);
+      const dist = formatDistance(p);
+
+      document.getElementById('detail-modal-card').innerHTML = `
+        <div class="relative h-60 md:h-72 w-full bg-card overflow-hidden">
+          <img src="${p.image || FALLBACK_IMG}" alt="${name}" class="w-full h-full object-cover" onerror="this.src=FALLBACK_IMG" />
+          <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/25 to-transparent"></div>
+          <div class="absolute top-3.5 right-3.5 flex gap-2">
+            <button onclick="toggleFavorite('${p.id}', event)" class="w-9 h-9 rounded-full bg-bg/85 border border-gold/30 flex items-center justify-center ${isFav ? 'text-gold' : 'text-ivory'}">♥</button>
+            <button onclick="closeDetail(true)" class="w-9 h-9 rounded-full bg-bg/85 border border-gold/30 text-ivory flex items-center justify-center hover:bg-gold hover:text-bg transition">✕</button>
+          </div>
+          <div class="absolute bottom-3.5 left-5 flex items-center gap-2 flex-wrap">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold text-white" style="background:${cat.color}">${state.lang === 'ru' ? cat.ru : cat.en}</span>
+            <span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-bg/80 border border-gold/30 text-goldLight">${p.layer === 'karma' ? t.badgePartner : t.badgeSight}</span>
+            ${formatDiscountBadge(p) ? `<span class="px-3 py-1 rounded-full text-xs font-extrabold gold-gradient">${formatDiscountBadge(p)}</span>` : ''}
+            ${dist ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-bg/85 border border-gold/25 text-ivory">${dist}</span>` : ''}
+          </div>
+        </div>
+        <div class="flex md:hidden justify-center pt-2.5 pb-1"><span class="w-10 h-1 rounded-full bg-gold/35"></span></div>
+        <div class="p-5 md:p-6 flex flex-col gap-4">
+          <div>
+            <h2 class="font-serif text-3xl md:text-4xl font-bold text-ivory leading-tight mb-2">${name}</h2>
+            <p class="text-sm text-muted leading-relaxed">${desc || ''}</p>
+          </div>
+          ${terms ? `
+            <div class="bg-card/85 border border-gold/30 rounded-2xl p-4">
+              <div class="text-[10px] font-bold tracking-[0.16em] uppercase text-gold mb-1">${t.labelTerms}</div>
+              <div class="text-sm text-goldLight font-medium">${terms}</div>
+              ${p.verifiedAt ? `<div class="text-[10px] text-muted mt-1.5">${t.labelVerified}: ${p.verifiedAt}</div>` : ''}
+            </div>
+          ` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-bg/60 border border-gold/20 rounded-2xl p-3.5 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold tracking-[0.16em] uppercase text-muted mb-1">${t.labelAddress}</div>
+                <div class="text-sm text-ivory">${address || ''}</div>
+              </div>
+              <button type="button" onclick="copyTextValue('${(address || '').replace(/'/g, "\'")}')" class="shrink-0 text-[10px] font-bold text-goldLight bg-card border border-gold/25 px-2.5 py-1 rounded-lg hover:border-gold transition">${t.copyAddress}</button>
+            </div>
+            <div class="bg-bg/60 border border-gold/20 rounded-2xl p-3.5">
+              <div class="text-[10px] font-bold tracking-[0.16em] uppercase text-muted mb-1">${t.labelHours}</div>
+              <div class="text-sm text-ivory">${hours || t.hoursUnknown}</div>
+            </div>
+          </div>
+          ${(p.phone || p.contactUrl) ? `
+            <div class="flex flex-wrap gap-2">
+              ${p.phone ? `<a href="tel:${p.phone}" class="px-3.5 py-2 rounded-xl bg-card border border-gold/30 text-goldLight text-xs font-bold">☎ ${p.phone}</a>` : ''}
+              ${p.contactUrl ? `<a href="${p.contactUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-card border border-gold/30 text-ivory text-xs font-bold">↗ Contact / Social</a>` : ''}
+            </div>
+          ` : ''}
+          ${p.discount ? `
+            <div class="bg-bg/60 border border-gold/20 rounded-2xl p-3.5">
+              <div class="text-[10px] font-bold tracking-[0.16em] uppercase text-gold mb-1">${t.howToClaimTitle}</div>
+              <div class="text-xs text-muted leading-relaxed">${t.howToClaimSteps}</div>
+            </div>
+          ` : ''}
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${(p.discount || p.karmaOffer?.percent) ? `<button onclick="openPassModal('${p.id}')" class="w-full sm:flex-1 py-3 px-4 rounded-xl gold-gradient text-xs font-extrabold shadow-lg hover:brightness-105 transition">${t.btnPass}</button>` : ''}
+            <button onclick="closeDetail(false); navigateTo('map', '${p.id}')" class="flex-1 py-3 px-3 rounded-xl bg-card border border-gold/35 text-ivory text-xs font-bold hover:border-gold transition">${t.btnOnMap}</button>
+            <a href="${p.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`}" target="_blank" rel="noopener noreferrer" class="flex-1 py-3 px-3 rounded-xl bg-card border border-gold/35 text-goldLight text-xs font-bold flex items-center justify-center hover:border-gold transition">${t.btnRoute}</a>
+            <button onclick="sharePlace('${p.id}')" class="py-3 px-3 rounded-xl bg-bg border border-gold/25 text-muted text-xs font-bold hover:text-gold transition" title="${t.btnShare}">↗</button>
+          </div>
+          ${state.admin ? `
+            <div class="flex gap-2 pt-2 border-t border-gold/20">
+              <button onclick="closeDetail(false); openEditForm('${p.id}')" class="flex-1 py-2.5 rounded-xl bg-card border border-gold/35 text-goldLight text-xs font-bold">✎ ${t.btnEdit}</button>
+              <button onclick="deletePlace('${p.id}'); closeDetail(true)" class="py-2.5 px-4 rounded-xl border border-red-400/50 text-red-300 text-xs font-bold">✕ ${t.btnDelete}</button>
+            </div>
+          ` : ''}
+        </div>`;
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lockBodyScroll();
+      if (!opts.fromRoute) {
+        history.pushState(null, '', '#/catalog/' + encodeURIComponent(id));
+      }
+    }
+
+    function closeDetail(updateHash) {
+      document.getElementById('detail-modal').classList.add('hidden');
+      if (!hasAnyModalOpen('detail-modal')) unlockBodyScroll();
+      if (updateHash && window.location.hash.startsWith('#/catalog/')) {
+        history.replaceState(null, '', '#/catalog');
+      }
+    }
+
+    // ==================== PASS: verification code + timer ====================
+    const PASS_TIMER_SECONDS = 300; // 5 минут
+    let _passTimerInterval = null;
+    let _passTimerRemaining = 0;
+
+    function generateNonce() {
+      try {
+        const arr = new Uint8Array(8);
+        crypto.getRandomValues(arr);
+        return Array.from(arr, b => b.toString(36).padStart(2, '0')).join('').slice(0, 8);
+      } catch {
+        return Math.random().toString(36).slice(2, 10);
+      }
+    }
+
+    function getOrCreatePassNonce() {
+      try {
+        let n = sessionStorage.getItem('karma_pass_nonce');
+        if (!n) {
+          n = generateNonce();
+          sessionStorage.setItem('karma_pass_nonce', n);
+        }
+        return n;
+      } catch {
+        return generateNonce();
+      }
+    }
+
+    function regeneratePassNonce() {
+      const n = generateNonce();
+      try { sessionStorage.setItem('karma_pass_nonce', n); } catch {}
+      return n;
+    }
+
+    function buildVerificationCode(id, percent, nonce) {
+      const raw = `${id}|${percent}|${nonce}`;
+      let hash = 0;
+      for (let i = 0; i < raw.length; i++) {
+        hash = ((hash << 5) - hash + raw.charCodeAt(i)) | 0;
+      }
+      const code = Math.abs(hash).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+      return code;
+    }
+
+    function getStaffPhrase(place) {
+      const pct = place.karmaOffer?.percent ?? place.discount ?? 0;
+      const vi = place.karmaOffer?.staffPhraseVi
+        ? place.karmaOffer.staffPhraseVi.replace('{percent}', String(pct))
+        : `Khách hàng KARMA PRIVILEGE — giảm ${pct}%`;
+      const en = place.karmaOffer?.staffPhraseEn
+        ? place.karmaOffer.staffPhraseEn.replace('{percent}', String(pct))
+        : `KARMA PRIVILEGE customer — ${pct}% off`;
+      return { vi, en, percent: pct };
+    }
+
+    function stopPassTimer() {
+      if (_passTimerInterval) {
+        clearInterval(_passTimerInterval);
+        _passTimerInterval = null;
+      }
+      _passTimerRemaining = 0;
+    }
+
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function renderPassTimer() {
+      const el = document.getElementById('pass-timer');
+      const overlay = document.getElementById('pass-timer-expired');
+      const card = document.getElementById('pass-modal-card');
+      if (!el || !overlay) return;
+      el.textContent = formatTimer(_passTimerRemaining);
+      const expired = _passTimerRemaining <= 0;
+      overlay.classList.toggle('hidden', !expired);
+      if (card) card.classList.toggle('opacity-65', expired);
+    }
+
+    function startPassTimer() {
+      stopPassTimer();
+      _passTimerRemaining = PASS_TIMER_SECONDS;
+      renderPassTimer();
+      _passTimerInterval = setInterval(() => {
+        _passTimerRemaining -= 1;
+        if (_passTimerRemaining <= 0) {
+          _passTimerRemaining = 0;
+          stopPassTimer();
+        }
+        renderPassTimer();
+      }, 1000);
+    }
+
+    function refreshPassTimer() {
+      regeneratePassNonce();
+      const id = state.selectedPassId;
+      const p = PLACES.find(x => x.id === id);
+      if (!p) return;
+      openPassModal(id);
+    }
+
+    function openPassModal(id) {
+      const p = PLACES.find(x => x.id === id);
+      if (!p) return;
+      state.selectedPassId = p.id;
+      const t = I18N[state.lang];
+      const name = state.lang === 'ru' ? p.nameRu : p.nameEn;
+      const terms = state.lang === 'ru' ? p.termsRu : p.termsEn;
+      const phrase = getStaffPhrase(p);
+      const nonce = getOrCreatePassNonce();
+      const code = buildVerificationCode(p.id, phrase.percent, nonce);
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('ru-RU') + ' ' + now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+      document.getElementById('pass-modal-card').innerHTML = `
+        <div class="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.22em] uppercase text-gold bg-card/80 border border-gold/30 px-3 py-1 rounded-full mb-4">
+          ★ KARMA PRIVILEGE ★
+        </div>
+        <div class="font-serif text-3xl font-bold text-ivory leading-tight mb-1">${name}</div>
+        <div class="my-4 py-4 rounded-2xl bg-card/70 border border-gold/35">
+          <div class="text-5xl font-extrabold text-gold tracking-tight">${formatDiscountBadge(p) || '—'}</div>
+          <div class="text-[11px] text-goldLight mt-1">${terms || t.badgePartner}</div>
+        </div>
+
+        <div class="mb-3 px-3 py-3 rounded-2xl bg-[#101C17] border border-gold/40">
+          <div class="text-[9px] font-bold tracking-[0.18em] uppercase text-gold/80 mb-1">${t.passStaffLabel}</div>
+          <div class="text-[15px] font-extrabold text-ivory leading-snug">${phrase.vi}</div>
+          ${state.lang === 'en' ? `<div class="text-[10px] text-muted mt-1.5 leading-snug">${phrase.en}</div>` : ''}
+        </div>
+
+        <div class="mb-3 px-3 py-3 rounded-2xl bg-card/70 border border-gold/35">
+          <div class="text-[9px] font-bold tracking-[0.18em] uppercase text-gold/80 mb-1">${t.passCodeLabel}</div>
+          <div class="text-3xl font-extrabold text-gold tracking-[0.18em] font-mono">${code}</div>
+          <div class="text-[10px] text-muted mt-1">${t.passTimerValid} <span id="pass-timer" class="font-bold text-goldLight">5:00</span></div>
+        </div>
+
+        <div id="pass-timer-expired" class="hidden mb-3 px-3 py-2 rounded-xl bg-red-900/40 border border-red-400/40 text-red-200 text-[11px] font-bold">
+          ${t.passTimerExpired}
+        </div>
+
+        <p class="text-xs text-muted leading-relaxed mb-3">${t.passHint}</p>
+        <div class="text-[10px] text-muted/80 font-mono mb-4">${dateStr} · Nha Trang</div>
+
+        <div class="flex gap-2">
+          <button onclick="refreshPassTimer()" class="flex-1 py-3 rounded-xl bg-card border border-gold/35 text-goldLight text-xs font-bold hover:border-gold transition">${t.passRefreshTimer}</button>
+          <button onclick="closePassModal()" class="flex-1 py-3 rounded-xl gold-gradient text-xs font-bold">${t.passClose}</button>
+        </div>`;
+      document.getElementById('pass-modal').classList.remove('hidden');
+      lockBodyScroll();
+      startPassTimer();
+    }
+
+    function closePassModal() {
+      stopPassTimer();
+      document.getElementById('pass-modal').classList.add('hidden');
+      if (!hasAnyModalOpen('pass-modal')) unlockBodyScroll();
+    }
+
+    // ==================== ADMIN MODE (PIN, CRUD, JSON, UNDO) ====================
+    function openAdminGate() {
+      if (state.admin) { openAdminPanel(); return; }
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('pin-modal').classList.remove('hidden');
+      lockBodyScroll();
+      setTimeout(() => document.getElementById('pin-input').focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById('pin-modal').classList.add('hidden');
+      if (!hasAnyModalOpen('pin-modal')) unlockBodyScroll();
+    }
+
+    function submitPin() {
+      const val = document.getElementById('pin-input').value.trim();
+      if (val === ADMIN_PIN) {
+        state.admin = true;
+        closePinModal();
+        updateAdminUi();
+        updateLayerButtons();
+        renderMarkers();
+        renderCatalog();
+        openAdminPanel();
+      } else {
+        const err = document.getElementById('pin-error');
+        err.textContent = I18N[state.lang].wrongPin;
+        err.classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      state.admin = false;
+      closeAdminPanel();
+      updateAdminUi();
+      updateLayerButtons();
+      renderMarkers();
+      renderCatalog();
+    }
+
+    function updateAdminUi() {
+      document.getElementById('fab-admin-add').classList.toggle('hidden', !state.admin);
+      const bar = document.getElementById('catalog-admin-bar');
+      bar.classList.toggle('hidden', !state.admin);
+      bar.classList.toggle('flex', state.admin);
+      const dBtn = document.getElementById('admin-btn-desktop');
+      dBtn.classList.toggle('border-gold', state.admin);
+      dBtn.classList.toggle('text-goldLight', state.admin);
+      const mBtn = document.getElementById('admin-btn-mobile');
+      mBtn.classList.toggle('border-gold', state.admin);
+      mBtn.classList.toggle('text-goldLight', state.admin);
+    }
+
+    function openAdminPanel() {
+      renderAdminList();
+      document.getElementById('admin-panel-modal').classList.remove('hidden');
+      lockBodyScroll();
+    }
+
+    function closeAdminPanel() {
+      document.getElementById('admin-panel-modal').classList.add('hidden');
+      if (!hasAnyModalOpen('admin-panel-modal')) unlockBodyScroll();
+    }
+
+    function renderAdminList() {
+      const showPaused = document.getElementById('show-paused-toggle').checked;
+      const undoRaw = localStorage.getItem(STORAGE_KEY_UNDO);
+      document.getElementById('btn-undo').disabled = !undoRaw;
+      const activeCnt = PLACES.filter(p => p.status !== 'paused').length;
+      const pausedCnt = PLACES.length - activeCnt;
+      document.getElementById('admin-stats-line').textContent = `${PLACES.length} всего · ${activeCnt} актив. · ${pausedCnt} на паузе`;
+
+      const list = PLACES.filter(p => showPaused || p.status !== 'paused');
+      document.getElementById('admin-places-list').innerHTML = list.map(p => {
+        const name = state.lang === 'ru' ? p.nameRu : p.nameEn;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-bg/70 border border-gold/20 rounded-xl px-3 py-2.5 ${p.status === 'paused' ? 'opacity-60' : ''}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-ivory truncate">${name} ${formatDiscountBadge(p) ? `<span class="text-gold ml-1">${formatDiscountBadge(p)}</span>` : ''}</div>
+              <div class="text-[10px] text-muted">${p.layer.toUpperCase()} · ${p.category} ${p.status === 'paused' ? '· PAUSED' : ''}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="togglePausePlace('${p.id}')" class="px-2 py-1 rounded-lg bg-card border border-gold/25 text-[10px] text-ivory">${p.status === 'paused' ? '▶' : '⏸'}</button>
+              <button onclick="closeAdminPanel(); openEditForm('${p.id}')" class="px-2.5 py-1 rounded-lg bg-card border border-gold/35 text-[10px] font-bold text-goldLight">✎</button>
+              <button onclick="deletePlace('${p.id}')" class="px-2.5 py-1 rounded-lg border border-red-400/50 text-[10px] font-bold text-red-300">✕</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openEditForm(id = null) {
+      const p = id ? PLACES.find(x => x.id === id) : null;
+      document.getElementById('edit-form-title').textContent = p ? `${I18N[state.lang].btnEdit}: ${p.nameRu}` : I18N[state.lang].btnAddPlace;
+      document.getElementById('f-id').value = p ? p.id : '';
+      document.getElementById('f-nameRu').value = p ? (p.nameRu || '') : '';
+      document.getElementById('f-nameEn').value = p ? (p.nameEn || '') : '';
+      document.getElementById('f-layer').value = p ? p.layer : 'karma';
+      document.getElementById('f-category').value = p ? p.category : 'food';
+      document.getElementById('f-discount').value = p && p.discount !== null ? p.discount : '';
+      document.getElementById('f-status').value = p ? (p.status || 'active') : 'active';
+      document.getElementById('f-descRu').value = p ? (p.descRu || '') : '';
+      document.getElementById('f-descEn').value = p ? (p.descEn || '') : '';
+      document.getElementById('f-termsRu').value = p ? (p.termsRu || '') : '';
+      document.getElementById('f-termsEn').value = p ? (p.termsEn || '') : '';
+      document.getElementById('f-addressRu').value = p ? (p.addressRu || '') : '';
+      document.getElementById('f-hoursRu').value = p ? (p.hoursRu || '') : '';
+      document.getElementById('f-phone').value = p ? (p.phone || '') : '';
+      document.getElementById('f-contactUrl').value = p ? (p.contactUrl || '') : '';
+      document.getElementById('f-verifiedAt').value = p ? (p.verifiedAt || '') : new Date().toLocaleDateString('ru-RU');
+      const center = map ? map.getCenter() : { lat: 12.2388, lng: 109.1967 };
+      document.getElementById('f-lat').value = p ? p.lat : center.lat.toFixed(6);
+      document.getElementById('f-lng').value = p ? p.lng : center.lng.toFixed(6);
+      document.getElementById('f-mapUrl').value = p ? (p.mapUrl || '') : '';
+      document.getElementById('f-image').value = p ? (p.image || '') : '';
+      document.getElementById('edit-modal').classList.remove('hidden');
+      lockBodyScroll();
+    }
+
+    function closeEditForm() {
+      document.getElementById('edit-modal').classList.add('hidden');
+      if (!hasAnyModalOpen('edit-modal')) unlockBodyScroll();
+    }
+
+    function startPickFromMap() {
+      document.getElementById('edit-modal').classList.add('hidden');
+      state.pickMode = true;
+      document.body.classList.add('pick-mode');
+      document.getElementById('pick-banner').classList.remove('hidden');
+      if (state.page !== 'map') navigateTo('map');
+    }
+
+    function cancelPickMode() {
+      state.pickMode = false;
+      document.body.classList.remove('pick-mode');
+      document.getElementById('pick-banner').classList.add('hidden');
+    }
+
+    function savePlaceForm(e) {
+      e.preventDefault();
+      backupUndoBeforeChange();
+      const rawId = document.getElementById('f-id').value.trim();
+      const id = rawId || ('place-' + Date.now());
+      const discRaw = document.getElementById('f-discount').value.trim();
+      const discount = discRaw === '' ? null : Math.max(0, Math.min(100, Number(discRaw)));
+      const lat = parseFloat(document.getElementById('f-lat').value);
+      const lng = parseFloat(document.getElementById('f-lng').value);
+
+      const obj = {
+        id,
+        nameRu: document.getElementById('f-nameRu').value.trim(),
+        nameEn: document.getElementById('f-nameEn').value.trim(),
+        layer: document.getElementById('f-layer').value,
+        category: document.getElementById('f-category').value,
+        discount: discount && discount > 0 ? discount : null,
+        status: document.getElementById('f-status').value,
+        descRu: document.getElementById('f-descRu').value.trim(),
+        descEn: document.getElementById('f-descEn').value.trim(),
+        termsRu: document.getElementById('f-termsRu').value.trim() || null,
+        termsEn: document.getElementById('f-termsEn').value.trim() || null,
+        addressRu: document.getElementById('f-addressRu').value.trim(),
+        addressEn: document.getElementById('f-addressRu').value.trim(),
+        hoursRu: document.getElementById('f-hoursRu').value.trim(),
+        hoursEn: document.getElementById('f-hoursRu').value.trim(),
+        phone: document.getElementById('f-phone').value.trim(),
+        contactUrl: document.getElementById('f-contactUrl').value.trim(),
+        verifiedAt: document.getElementById('f-verifiedAt').value.trim(),
+        lat, lng,
+        mapUrl: document.getElementById('f-mapUrl').value.trim() || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+        image: document.getElementById('f-image').value.trim()
+      };
+
+      const idx = PLACES.findIndex(x => x.id === id);
+      if (idx >= 0) PLACES[idx] = obj; else PLACES.unshift(obj);
+      persistPlaces(false);
+      closeEditForm();
+      updateLayerButtons();
+      renderMarkers();
+      renderCatalog();
+      showToast(I18N[state.lang].savedOk);
+    }
+
+    function togglePausePlace(id) {
+      backupUndoBeforeChange();
+      const p = PLACES.find(x => x.id === id);
+      if (!p) return;
+      p.status = p.status === 'paused' ? 'active' : 'paused';
+      persistPlaces(false);
+      updateLayerButtons();
+      renderMarkers();
+      renderCatalog();
+      renderAdminList();
+    }
+
+    function deletePlace(id) {
+      if (!confirm(I18N[state.lang].confirmDelete)) return;
+      backupUndoBeforeChange();
+      PLACES = PLACES.filter(x => x.id !== id);
+      if (state.selectedId === id) {
+        state.selectedId = null;
+        document.getElementById('map-card-wrap').classList.add('hidden');
+      }
+      persistPlaces(false);
+      updateLayerButtons();
+      renderMarkers();
+      renderCatalog();
+      if (!document.getElementById('admin-panel-modal').classList.contains('hidden')) renderAdminList();
+      showToast(I18N[state.lang].deletedOk);
+    }
+
+    function undoLastChange() {
+      const prev = loadJson(STORAGE_KEY_UNDO, null);
+      if (!Array.isArray(prev)) return;
+      PLACES = prev;
+      try { localStorage.removeItem(STORAGE_KEY_UNDO); } catch {}
+      persistPlaces(false);
+      updateLayerButtons();
+      renderMarkers();
+      renderCatalog();
+      renderAdminList();
+      showToast(I18N[state.lang].savedOk);
+    }
+
+    function exportJsonFile() {
+      const blob = new Blob([JSON.stringify(PLACES, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'karma-privilege-places.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importJsonFile(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed)) throw new Error('Expected array');
+          backupUndoBeforeChange();
+          PLACES = parsed;
+          persistPlaces(false);
+          updateLayerButtons();
+          renderMarkers();
+          renderCatalog();
+          renderAdminList();
+          showToast(I18N[state.lang].savedOk);
+        } catch (err) {
+          alert('JSON error: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    function resetToDefaultPlaces() {
+      if (!confirm(I18N[state.lang].btnResetDefault + '?')) return;
+      backupUndoBeforeChange();
+      PLACES = JSON.parse(JSON.stringify(DEFAULT_PLACES));
+      persistPlaces(false);
+      updateLayerButtons();
+      renderMarkers();
+      renderCatalog();
+      renderAdminList();
+      showToast(I18N[state.lang].savedOk);
+    }
+  </script>
+</body>
+</html>
